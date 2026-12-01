@@ -34,7 +34,7 @@ window.SITE = {
   // Projects: "icon" picks the animated icon: heart, train, loan, care, mining or spark (a bar chart).
   projects: [
     { title: "Daily Ridership Forecasting for Jakarta Public Transit (Transjakarta, MRT, KRL, LRT)", icon: "train", text: "", tech: [], link: "" },
-    { title: "Machine Learning Project: Heart Disease Risk Classification", icon: "heart", text: "", tech: [], link: "" },
+    { title: "Heart Disease Risk Classification", icon: "heart", text: "", tech: [], link: "" },
     { title: "MTA New York: Post-COVID Strategic Transit Audit", icon: "train", text: "", tech: [], link: "" },
     { title: "Automated Loan Eligibility Evaluation", icon: "loan", text: "", tech: [], link: "" },
     { title: "Healthcare & Agriculture Shared Value Strategy", icon: "care", text: "", tech: [], link: "" },
@@ -99,7 +99,7 @@ window.SITE = {
 
   // Instagram-style photos: put files in assets/img/gallery/ and list them here.
   gallery: [
-    { src: "assets/img/gallery/02.jpg" },
-    { src: "assets/img/gallery/05.jpg" }
+    { src: "assets/img/gallery/05.jpg" },
+    { src: "assets/img/gallery/02.jpg" }
   ]
 };
