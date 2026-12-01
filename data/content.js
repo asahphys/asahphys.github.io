@@ -37,8 +37,8 @@ window.SITE = {
     { title: "Heart Disease Risk Classification", icon: "heart", text: "", tech: [], link: "" },
     { title: "MTA New York: Post-COVID Strategic Transit Audit", icon: "train", text: "", tech: [], link: "" },
     { title: "Automated Loan Eligibility Evaluation", icon: "loan", text: "", tech: [], link: "" },
-    { title: "Healthcare & Agriculture Shared Value Strategy", icon: "care", text: "", tech: [], link: "" },
-    { title: "Data Mining Agricultural MidTerm Project", icon: "mining", text: "", tech: [], link: "" },
+    { title: "Win-Wins for All: Shared Value Through the BI × CowTribe Partnership", icon: "care", text: "", tech: [], link: "" },
+    { title: "Uncovering the Key Drivers of Crop Yield", icon: "mining", text: "", tech: [], link: "" },
   ],
 
   // Music list (shown below Projects): add or remove lines freely
