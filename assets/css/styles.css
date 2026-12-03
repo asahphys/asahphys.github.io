@@ -60,7 +60,7 @@ html[data-theme="dark"] #theme .sun{opacity:1;transform:none}
 .links a{border:1px solid var(--deep);padding:11px 26px;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--deep);transition:.3s}
 .links a:first-child,.links a:hover{background:var(--deep);color:var(--bg)}
 
-/* ---------- Gallery (photos in black & white, colour on hover) ---------- */
+/* ---------- Gallery ---------- */
 .ig{--gallery-width:380px;--gallery-ratio:3/4;position:static;width:100%;max-width:380px;justify-self:end;background:var(--card2);border:1px solid var(--line);overflow:hidden;box-shadow:var(--shadow);outline:none}
 .ig-head{display:none}
 .ig-view{position:relative}
@@ -68,8 +68,7 @@ html[data-theme="dark"] #theme .sun{opacity:1;transform:none}
 .track::-webkit-scrollbar{display:none}
 .track.drag{scroll-snap-type:none;cursor:grabbing;user-select:none}
 .track figure{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:var(--gallery-ratio);position:relative;background:linear-gradient(150deg,#1a1a1a,#3a3a3a);display:grid;place-items:center}
-.track img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;user-select:none;filter:grayscale(1) contrast(1.08) brightness(.98);transition:filter .9s ease}
-.ig:hover .track img,.ig:focus-within .track img{filter:none}
+.track img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;user-select:none}
 .track em{font-style:normal;text-align:center;color:var(--mut);font-size:14px}
 .arr{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:1;cursor:pointer;opacity:0;transition:.25s;backdrop-filter:blur(6px)}
 .ig-view:hover .arr{opacity:1}.prev{left:10px}.next{right:10px}
@@ -115,7 +114,7 @@ html[data-theme="dark"] #theme .sun{opacity:1;transform:none}
 .plink{display:inline-block;margin-top:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--deep);text-decoration:none;border-bottom:1px solid var(--line2)}
 .plink:hover{border-color:var(--deep)}
 
-/* ---------- Music & Movies: scrolling boxes, artwork in B&W until hover ---------- */
+/* ---------- Music & Movies: scrolling boxes (artwork keeps its original colours) ---------- */
 .music-sub,.movies-sub{color:var(--mut);font-size:14px;font-style:italic;font-family:var(--serif);margin:-8px 0 16px!important}
 #song-list,#movie-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 4px 0;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 #song-list{max-height:320px}#movie-list{max-height:380px}
@@ -124,8 +123,7 @@ html[data-theme="dark"] #theme .sun{opacity:1;transform:none}
 #song-list::-webkit-scrollbar-thumb,#movie-list::-webkit-scrollbar-thumb{background:var(--line2)}
 .song,.movie{display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);transition:.3s}
 .song:hover,.movie:hover{border-color:var(--line2);background:var(--card2);transform:translateY(-2px)}
-.vinyl{flex:0 0 60px;width:60px;height:60px;filter:grayscale(1) contrast(1.05);transition:filter .6s}
-.song:hover .vinyl{filter:none}
+.vinyl{flex:0 0 60px;width:60px;height:60px}
 .vinyl svg{display:block;width:100%;height:100%}
 .vinyl .disc{transform-box:fill-box;transform-origin:center}
 .vinyl .arm{transform-box:view-box;transform-origin:55px 10px;transform:rotate(-12deg);transition:transform .6s ease}
@@ -133,8 +131,7 @@ html[data-theme="dark"] #theme .sun{opacity:1;transform:none}
 .song:hover .arm{transform:rotate(0deg)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .poster{flex:0 0 72px;width:72px;aspect-ratio:2/3;overflow:hidden;background:linear-gradient(150deg,#222,#444);box-shadow:0 6px 16px rgba(0,0,0,.25)}
-.poster img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05);transition:filter .6s}
-.movie:hover .poster img{filter:none}
+.poster img{display:block;width:100%;height:100%;object-fit:cover}
 .meta{min-width:0}
 .meta b{display:block;color:var(--deep);font-weight:500;line-height:1.3}
 .meta small{display:block;font-size:12.5px;color:var(--mut)}
@@ -156,7 +153,7 @@ footer{position:relative;text-align:center;padding:26px 5vw;font-size:12px;lette
 #liquid.flat{background:radial-gradient(60% 50% at 75% 20%,rgba(160,160,160,.18),transparent 70%),radial-gradient(50% 40% at 15% 85%,rgba(160,160,160,.12),transparent 70%),var(--bg)}
 
 /* ---------- Responsive ---------- */
-@media(hover:none){.arr{display:none}.track img,.vinyl,.poster img{filter:grayscale(.2)}}
+@media(hover:none){.arr{display:none}}
 @media(max-width:860px){
   #menu{display:block}
   nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:18px;background:var(--bg);padding:22px 5vw;border-bottom:1px solid var(--line)}
