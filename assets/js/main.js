@@ -80,7 +80,7 @@ addEventListener("pointermove", e => { if (drag) track.scrollLeft = sl - (e.clie
 addEventListener("pointerup", () => { if (!drag) return; drag = false; track.classList.remove("drag"); go(Math.round(track.scrollLeft / track.clientWidth)); });
 show(0);
 $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySelectorAll("nav a").forEach(a => a.onclick = () => $("nav").classList.remove("open"));
-// ---- Light / dark mode: button next to the logo, remembers the choice, first visit follows the device setting ----
+// ---- Light / dark mode: button next to the logo, remembers the choice, first visit = dark (noir) ----
 (() => {
   const root = document.documentElement, btn = $("#theme"), meta = document.querySelector('meta[name="theme-color"]');
   const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
@@ -89,95 +89,91 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     root.dataset.theme = t;
     btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
     btn.setAttribute("aria-pressed", String(t === "dark"));
-    if (meta) meta.setAttribute("content", t === "dark" ? "#050d1a" : "#2f80ed");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#050505" : "#f4f3ef");
     window.dispatchEvent(new Event("themechange"));
   };
-  apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || (mq && mq.matches ? "dark" : "light")));
+  apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || "dark"));
   btn.onclick = () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("theme", t); } catch (e) {} apply(t); };
-  if (mq && mq.addEventListener) mq.addEventListener("change", e => { if (!saved()) apply(e.matches ? "dark" : "light"); });
 })();
-// ---- Four-season backdrop for the WHOLE page (fixed layer; the season follows your scroll: spring -> summer -> autumn -> winter) ----
-// Light mode = the four American seasons. Dark mode = the four Korean seasons, K-drama style (moon, bokeh, monsoon, first snow).
+// ---- Noir liquid backdrop for the WHOLE page (fixed WebGL layer) ----
+// Dark mode = black lacquer with liquid-silver highlights; light mode = ivory with flowing graphite ink.
+// The liquid drifts slowly, bends around the cursor and shifts as you scroll. No WebGL -> a static monochrome gradient.
 (() => {
-  if (document.getElementById("seasons")) return;
-  const root = document.documentElement, rd = Math.random, rnd = (a, b) => a + rd() * (b - a), pick = a => a[(rd() * a.length) | 0];
+  if (document.getElementById("liquid")) return;
+  const root = document.documentElement;
   const calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const box = document.createElement("div"); box.id = "seasons"; box.setAttribute("aria-hidden", "true");
-  box.innerHTML = '<div class="sb s0"></div><div class="sb s1"></div><div class="sb s2"></div><div class="sb s3"></div><canvas></canvas><i class="cine"></i>';
+  const box = document.createElement("div"); box.id = "liquid"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = '<canvas></canvas><i class="grain"></i><i class="vig"></i>';
   document.body.prepend(box);
-  const cap = document.createElement("div"); cap.id = "season-cap"; cap.setAttribute("aria-hidden", "true"); document.body.append(cap);
-  const layers = [...box.querySelectorAll(".sb")], cv = box.querySelector("canvas"), ctx = cv.getContext && cv.getContext("2d");
-  const th = () => root.dataset.theme === "dark" ? "dark" : "light";
-  const NAMES = {
-    light: [["Spring", "Washington, D.C."], ["Summer", "Cape Cod"], ["Autumn", "New England"], ["Winter", "New York"]],
-    dark: [["Spring", "Yeouido, Seoul"], ["Summer", "Seoul in the monsoon"], ["Autumn", "Nami Island"], ["Winter", "Seoul, first snow"]]
-  };
-  // [kind, spawn rate per second at full strength, colours] for each season
-  const T = {
-    light: [[["petal", 9, ["#ffc2d6", "#ffe0ea", "#ffffff", "#ffadc7"]]], [["mote", 6, ["#ffd25e", "#fff0a0", "#ffffff"]]], [["leaf", 8, ["#d4501c", "#ee8a22", "#bf2f1e", "#e5b020"]]], [["snow", 17, ["#ffffff"]]]],
-    dark: [[["petal", 11, ["#ffb5d0", "#ffd5e5", "#ff9bbd"]], ["bokeh", .8, ["#ffb0d4", "#c9a0ff"]]], [["rain", 80, ["#a9cdf2"]], ["fly", 1.6, ["#b8ff8c"]]], [["leaf", 6, ["#ff6a3d", "#e53a2c"]], ["ginkgo", 6, ["#ffd23f", "#ffbd2e"]]], [["snow", 24, ["#ffffff", "#dbe9ff"]], ["bokeh", .9, ["#ffd89a", "#ffb36b", "#9ec5ff"]]]]
-  };
-  let W = 0, H = 0, pos = 0, cur = -1, parts = [], acc = {}, flash = 0, nextBolt = 6, last = 0, raf = 0;
-  const label = () => { const n = NAMES[th()][Math.max(0, cur)]; cap.classList.remove("on"); setTimeout(() => { cap.innerHTML = `<b>${n[0]}</b><span>${n[1]}</span>`; cap.classList.add("on"); }, 250); };
-  function scroll() {
-    const h = document.documentElement.scrollHeight - innerHeight;
-    pos = h > 0 ? Math.min(1, Math.max(0, scrollY / h)) * 3 : 0;
-    layers.forEach((l, i) => { l.style.opacity = i ? Math.min(1, Math.max(0, pos - (i - 1))) : 1; });
-    const k = Math.min(3, Math.round(pos)); if (k !== cur) { cur = k; label(); }
-  }
+  const cv = box.querySelector("canvas");
+  let gl = null; try { gl = cv.getContext("webgl", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" }); } catch (e) {}
+  const flat = () => { box.classList.add("flat"); box.classList.remove("on"); };
+  if (!gl) return flat();
+  const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+  const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 R;uniform float T;uniform vec2 M;uniform float D;uniform float S;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
+float F(vec2 p){vec2 q=vec2(fbm(p+vec2(0.,T*.05)),fbm(p+vec2(5.2,1.3)-T*.04));return fbm(p+2.6*q+vec2(1.7,9.2)+T*.015);}
+void main(){
+  float k=min(R.x,R.y);
+  vec2 p=(gl_FragCoord.xy-.5*R)/k;
+  vec2 m=(M*R-.5*R)/k;
+  vec2 d=p-m;float g=exp(-dot(d,d)*7.);
+  float a=g*1.1;p=m+mat2(cos(a),-sin(a),sin(a),cos(a))*d;
+  p=p*1.35+vec2(0.,S*.3);
+  float e=.012,f=F(p),fx=F(p+vec2(e,0.)),fy=F(p+vec2(0.,e));
+  vec3 N=normalize(vec3((f-fx)/e*.22,(f-fy)/e*.22,1.));
+  vec3 L=normalize(vec3(-.5,.6,.65));
+  float spec=pow(max(dot(reflect(-L,N),vec3(0.,0.,1.)),0.),22.);
+  float env=.5+.5*sin(N.x*7.+N.y*5.+f*11.);
+  float rim=smoothstep(.0,.3,1.-N.z);
+  float hl=.36*pow(env,5.)*rim+.5*spec;
+  float dk=.012+.05*f+hl;
+  float lt=.962-.06*f-.62*hl;
+  float c=mix(lt,dk,D);
+  gl_FragColor=vec4(vec3(c)*mix(vec3(1.),vec3(.97,.985,1.02),D),1.);
+}`;
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+  const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
+  if (!vs || !fs) return flat();
+  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return flat();
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = x => gl.getUniformLocation(pr, x), uR = U("R"), uT = U("T"), uM = U("M"), uD = U("D"), uS = U("S");
+  const dark = () => root.dataset.theme === "light" ? 0 : 1;
+  let time = 40 + Math.random() * 60, mx = .72, my = .62, tx = mx, ty = my, sc = 0, ssc = 0, dk = dark(), tdk = dk, raf = 0, last = 0, lost = false;
   function fit() {
-    W = innerWidth; H = innerHeight; if (!ctx) return;
-    const d = Math.min(devicePixelRatio || 1, 1.5); cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+    const q = Math.min(devicePixelRatio || 1, 2) * (innerWidth < 700 ? .4 : .5); // render at half resolution: smooth liquid, light on the GPU
+    cv.width = Math.max(1, Math.round(innerWidth * q)); cv.height = Math.max(1, Math.round(innerHeight * q));
+    gl.viewport(0, 0, cv.width, cv.height);
   }
-  function make(k, c) {
-    const p = { k, c, x: rnd(-40, W + 40), y: -24, vx: rnd(8, 35), vy: rnd(35, 75), s: rnd(5, 9), r: rnd(0, 6.3), vr: rnd(-1.6, 1.6), ph: rnd(0, 6.3), sw: rnd(10, 30), t: 0, life: 0 };
-    if (k === "leaf" || k === "ginkgo") { p.s = rnd(9, 15); p.vy = rnd(40, 80); p.sw = rnd(25, 55); }
-    if (k === "snow") { p.s = rnd(1.4, 3.8); p.vy = 22 + p.s * 14; p.vx = rnd(-10, 10); p.sw = rnd(8, 22); }
-    if (k === "rain") { p.x = rnd(0, W + 260); p.vy = rnd(720, 1000); p.vx = -170; p.s = rnd(14, 26); p.sw = 0; }
-    if (k === "mote") { p.y = H + 10; p.vy = -rnd(12, 30); p.vx = rnd(-8, 8); p.s = rnd(1.5, 4); p.life = rnd(7, 12); }
-    if (k === "fly") { p.y = rnd(H * .4, H); p.vy = rnd(-14, 14); p.vx = rnd(-14, 14); p.s = rnd(1.5, 2.6); p.life = rnd(6, 10); }
-    if (k === "bokeh") { p.y = rnd(H * .1, H); p.x = rnd(0, W); p.vy = rnd(-6, 6); p.vx = rnd(-6, 6); p.s = rnd(20, 62); p.life = rnd(7, 12); }
-    return p;
+  function draw() {
+    gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, time); gl.uniform2f(uM, mx, my);
+    gl.uniform1f(uD, dk); gl.uniform1f(uS, ssc); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function step(dt) {
-    const mode = th(), sc = W < 700 ? .6 : 1;
-    for (let i = 0; i < 4; i++) {
-      const w = Math.max(0, 1 - Math.abs(pos - i)); if (w < .03) continue;
-      T[mode][i].forEach(([k, rate, cols]) => { const key = i + k; acc[key] = (acc[key] || 0) + rate * w * sc * dt; while (acc[key] >= 1 && parts.length < 230) { acc[key]--; parts.push(make(k, pick(cols))); } });
-    }
-    if (mode === "dark" && pos > .6 && pos < 1.5) { nextBolt -= dt; if (nextBolt <= 0) { flash = .3; nextBolt = rnd(6, 12); } }
-    flash *= Math.pow(.02, dt);
-    parts = parts.filter(p => {
-      p.t += dt; p.r += p.vr * dt;
-      p.x += (p.vx + Math.sin(p.t * 1.3 + p.ph) * p.sw) * dt; p.y += p.vy * dt;
-      return p.life ? p.t < p.life : (p.y < H + 30 && p.x > -80 && p.x < W + 80);
-    });
+  function frame(now) {
+    raf = 0; if (lost) return;
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; time += dt;
+    const f = x => Math.min(1, dt * x);
+    mx += (tx - mx) * f(2.2); my += (ty - my) * f(2.2); ssc += (sc - ssc) * f(3); dk += (tdk - dk) * f(3.5);
+    draw(); play();
   }
-  function paint(p, light) {
-    const a = p.life ? Math.sin(Math.PI * p.t / p.life) : 1, fl = .5 + .5 * Math.abs(Math.cos(p.t * (p.k === "petal" ? 2 : 1.6) + p.ph));
-    ctx.save(); ctx.translate(p.x, p.y); ctx.fillStyle = p.c;
-    if (p.k === "petal") { ctx.rotate(p.r); ctx.scale(1, .45 + .55 * fl); ctx.globalAlpha = .9; ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * .55, 0, 0, 6.283); ctx.fill(); }
-    else if (p.k === "leaf") { ctx.rotate(p.r); ctx.scale(1, fl); ctx.globalAlpha = .92; ctx.beginPath(); for (let i = 0; i < 10; i++) { const g = i * Math.PI / 5 - Math.PI / 2, r = p.s * (i % 2 ? .45 : 1); ctx[i ? "lineTo" : "moveTo"](Math.cos(g) * r, Math.sin(g) * r); } ctx.closePath(); ctx.fill(); }
-    else if (p.k === "ginkgo") { ctx.rotate(p.r); ctx.scale(1, fl); ctx.globalAlpha = .92; ctx.beginPath(); ctx.moveTo(0, p.s * .5); ctx.arc(0, p.s * .5, p.s * 1.1, -2.4, -.74); ctx.closePath(); ctx.fill(); }
-    else if (p.k === "snow") { ctx.shadowColor = light ? "rgba(90,140,210,.6)" : "rgba(255,255,255,.8)"; ctx.shadowBlur = 5; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.283); ctx.fill(); }
-    else if (p.k === "rain") { ctx.strokeStyle = p.c; ctx.globalAlpha = .32; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(p.vx * p.s / p.vy, p.s); ctx.stroke(); }
-    else if (p.k === "bokeh") { ctx.globalAlpha = a * .2; ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.283); ctx.fill(); ctx.globalAlpha = a * .32; ctx.strokeStyle = p.c; ctx.lineWidth = 1.2; ctx.stroke(); }
-    else { const tw = .6 + .4 * Math.sin(p.t * 4 + p.ph); ctx.globalAlpha = a * .18 * tw; ctx.beginPath(); ctx.arc(0, 0, p.s * 3.4, 0, 6.283); ctx.fill(); ctx.globalAlpha = a * .95 * tw; ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.283); ctx.fill(); }
-    ctx.restore();
-  }
-  function frame(t) {
-    raf = 0; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
-    step(dt); ctx.clearRect(0, 0, W, H); const light = th() === "light";
-    parts.forEach(p => paint(p, light));
-    if (flash > .01) { ctx.fillStyle = `rgba(205,222,255,${flash})`; ctx.fillRect(0, 0, W, H); }
-    play();
-  }
-  function play() { if (!raf && ctx && !document.hidden && !calm) raf = requestAnimationFrame(frame); }
-  fit(); scroll(); play();
-  addEventListener("scroll", scroll, { passive: true });
-  addEventListener("resize", () => { fit(); scroll(); });
+  function play() { if (!raf && !lost && !document.hidden && !calm) raf = requestAnimationFrame(frame); }
+  const still = () => { if (calm) { dk = tdk; draw(); } };
+  fit(); draw(); requestAnimationFrame(() => box.classList.add("on")); play();
+  addEventListener("pointermove", e => { tx = e.clientX / innerWidth; ty = 1 - e.clientY / innerHeight; }, { passive: true });
+  addEventListener("scroll", () => { sc = scrollY / Math.max(1, innerHeight); if (calm) { ssc = sc; draw(); } }, { passive: true });
+  addEventListener("resize", () => { fit(); draw(); });
+  addEventListener("themechange", () => { tdk = dark(); still(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; last = 0; } else play(); });
-  addEventListener("themechange", () => { parts = []; acc = {}; label(); });
-  if (window.ResizeObserver) new ResizeObserver(scroll).observe(document.body);
+  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; flat(); });
 })();
-
