@@ -58,6 +58,22 @@ const G = S.gallery, track = $("#track"), dots = $("#dots"); let cur = 0;
 if (!G.length) $("#gallery").style.display = "none";
 track.innerHTML = G.map(g => `<figure><img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy" draggable="false"></figure>`).join("");
 track.querySelectorAll("img").forEach(i => i.onerror = () => i.remove());
+// ---- Per-photo crop (gallery[].crop in content.js): zoom so the chosen band fills the frame ----
+// Sizes are stored as % of the frame, so the crop stays correct at every screen width.
+const cropImg = (img, c) => {
+  const fr = img.parentElement, W = fr.clientWidth, H = fr.clientHeight, w = img.naturalWidth, h = img.naturalHeight;
+  if (!W || !H || !w || !h) return;
+  const t = Math.max(0, +c.top || 0), b = Math.min(1, c.bottom == null ? 1 : +c.bottom), x = c.x == null ? .5 : +c.x;
+  if (!(b > t)) return;
+  const s = Math.max(H / ((b - t) * h), W / w), iw = w * s, ih = h * s;
+  const left = Math.min(0, Math.max(W - iw, W / 2 - x * iw)), top = Math.min(0, Math.max(H - ih, H / 2 - (t + b) / 2 * ih));
+  Object.assign(img.style, { right: "auto", bottom: "auto", objectFit: "fill", maxWidth: "none", width: iw / W * 100 + "%", height: ih / H * 100 + "%", left: left / W * 100 + "%", top: top / H * 100 + "%" });
+};
+track.querySelectorAll("img").forEach((img, k) => {
+  const c = G[k] && G[k].crop; if (!c) return;
+  const run = () => cropImg(img, c);
+  if (img.complete && img.naturalWidth) run(); else img.addEventListener("load", run);
+});
 dots.innerHTML = G.map((_, i) => `<i data-i="${i}"></i>`).join("");
 const go = i => track.scrollTo({ left: Math.max(0, Math.min(G.length - 1, i)) * track.clientWidth, behavior: "smooth" });
 function show(i) {
