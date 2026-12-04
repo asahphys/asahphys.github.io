@@ -98,8 +98,11 @@ window.SITE = {
   ],
 
   // Instagram-style photos: put files in assets/img/gallery/ and list them here.
+  // crop (optional) = which part of the photo to show, as fractions 0–1 of the photo:
+  //   top / bottom = upper and lower cut line (0 = top edge, 1 = bottom edge), x = horizontal centre of the subject.
+  //   Smaller gap between top and bottom = more zoom. Leave crop out to show the whole photo.
   gallery: [
-    { src: "assets/img/gallery/05.jpg" },
-    { src: "assets/img/gallery/02.jpg" }
+    { src: "assets/img/gallery/05.jpg", crop: { top: 0.36, bottom: 0.91, x: 0.48 } },
+    { src: "assets/img/gallery/02.jpg", crop: { top: 0.07, bottom: 0.77, x: 0.52 } }
   ]
 };
