@@ -97,14 +97,16 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
 })();
 // ---- Four seasons sky: light = American seasons (day), dark = Korean seasons (night) ----
 // The season follows the visitor's date (Dec–Feb winter, Mar–May spring, Jun–Aug summer, Sep–Nov autumn);
-// the button next to the light/dark toggle cycles through the four. Drawn once per change: no per-frame JavaScript.
+// no button needed. Add ?season=spring (summer/autumn/winter) to the URL to preview another season.
+// Drawn once per change: no per-frame JavaScript, all motion is CSS transforms.
 (() => {
   const sky = document.getElementById("sky"); if (!sky) return;
-  const land = sky.querySelector(".land"), fx = sky.querySelector(".fx"), glow = sky.querySelector(".glow"), btn = $("#season-btn"), cap = $("#season-cap");
+  const land = sky.querySelector(".land"), fx = sky.querySelector(".fx"), glow = sky.querySelector(".glow"), cap = $("#season-cap");
+  const atmo = sky.querySelector(".atmo") || sky.insertBefore(Object.assign(document.createElement("div"), { className: "atmo" }), land);
   const meta = document.querySelector('meta[name="theme-color"]');
   const ORDER = ["spring", "summer", "autumn", "winter"];
   const byDate = () => ORDER[Math.floor(((new Date().getMonth() + 10) % 12) / 3)];
-  let season; try { season = sessionStorage.getItem("season"); } catch (e) {}
+  let season = new URLSearchParams(location.search).get("season");
   if (!ORDER.includes(season)) season = byDate();
 
   // --- tiny drawing helpers (viewBox 1600 x 300, ground at the bottom) ---
@@ -134,7 +136,7 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
       }
       s += P(rect(x, b - h, w - 3, h), c);
       if (rnd() < .18) s += P(rect(x + w / 2 - 1.5, b - h - 22, 3, 22), c);
-      if (lit) for (let k = 0; k < 5; k++) if (rnd() < .55) s += P(rect(x + 5 + rnd() * (w - 16), b - h + 8 + rnd() * (h - 14), 3.5, 4.5), lit, .85);
+      if (lit) for (let k = 0; k < 5; k++) if (rnd() < .55) s += win(x + 5 + rnd() * (w - 16), b - h + 8 + rnd() * (h - 14), 3.5, 4.5, lit);
       x += w;
     }
     return s;
@@ -143,7 +145,7 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     const y = b - h;
     return P(rect(x + w * .12, y, w * .76, h), c) +
       P(`M${x - w * .06} ${y + 5}Q${x + w * .1} ${y - 1} ${x + w * .18} ${y - h * .75}L${x + w * .82} ${y - h * .75}Q${x + w * .9} ${y - 1} ${x + w * 1.06} ${y + 5}Q${x + w / 2} ${y - 4} ${x - w * .06} ${y + 5}Z`, c) +
-      (lit ? P(rect(x + w * .3, y + h * .3, w * .14, h * .5) + rect(x + w * .56, y + h * .3, w * .14, h * .5), lit, .8) : "");
+      (lit ? win(x + w * .3, y + h * .3, w * .14, h * .5, lit) + win(x + w * .56, y + h * .3, w * .14, h * .5, lit) : "");
   };
   const pagoda = (x, b, c) => { // three-storey stone pagoda (Gyeongju)
     let s = "", y = b;
@@ -155,6 +157,8 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
   const tower = (x, t, b, c, lit) => // N Seoul Tower on Namsan
     P(rect(x - 5, t + 46, 10, b - t - 46) + rect(x - 10, t + 14, 20, 12) + rect(x - 1.5, t - 6, 3, 20), c) +
     `<rect x="${x - 17}" y="${t + 24}" width="34" height="24" rx="7" fill="${c}"/>` + P(rect(x - 14, t + 33, 28, 3), lit, .9);
+  // a lit window; about a third of them slowly flicker on and off
+  const win = (x, y, w, h, c) => `<path d="${rect(x, y, w, h)}" fill="${c}" opacity=".85"${rnd() < .35 ? ` class="tw" style="animation-delay:${(-rnd() * 6).toFixed(1)}s"` : ""}/>`;
   const row = (xs, fn) => xs.map(fn).join("");
 
   // --- the eight scenes: sky gradient, sun/moon glow, ground drawing, falling particles ---
@@ -198,33 +202,40 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     }
   };
 
-  const ICON = {
-    spring: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="6.8" r="2.7"/><circle cx="16.9" cy="10.4" r="2.7"/><circle cx="15" cy="16.1" r="2.7"/><circle cx="9" cy="16.1" r="2.7"/><circle cx="7.1" cy="10.4" r="2.7"/></svg>`,
-    summer: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3.4"/><path d="M12 3.2v1.6M5.6 5.6l1.1 1.1M18.4 5.6l-1.1 1.1M3 18c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></svg>`,
-    autumn: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8"/></svg>`,
-    winter: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 6.6l2.4-2M9.6 19.4 12 17.4l2.4 2"/></svg>`
+  // particles: n = [desktop, phone], size and fall time ranges. Depth z: near ones are bigger, faster, brighter.
+  const FX = {
+    snow: { n: [46, 22], s: [2, 7.5], t: [9, 22] },
+    petal: { n: [26, 13], s: [8, 15], t: [11, 21] },
+    leaf: { n: [20, 10], s: [12, 19], t: [10, 18] },
+    ginkgo: { n: [20, 10], s: [11, 17], t: [10, 18] },
+    seed: { n: [18, 9], s: [2.5, 5], t: [16, 26] },
+    fly: { n: [26, 13], s: [3, 5.5], t: [7, 14] }
   };
+  const r = Math.random, f = (v, d = 1) => v.toFixed(d);
+  const stars = n => Array.from({ length: n }, () => `${f(r() * 100, 2)}vw ${f(r() * 55, 2)}vh 0 ${f(r() * .9, 1)}px rgba(255,255,255,${f(.5 + r() * .5, 2)})`).join(",");
+  const cloud = () => `<i class="cloud" style="--y:${f(4 + r() * 26)}vh;--w:${f(260 + r() * 300, 0)}px;--t:${f(150 + r() * 120, 0)}s;--dl:${f(-r() * 260, 0)}s;--o:${f(.55 + r() * .35, 2)}"></i>`;
 
   const render = () => {
     const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light", sc = SCENES[theme][season];
     sky.style.background = `linear-gradient(180deg,${sc.sky[0]},${sc.sky[1]})`;
     glow.style.setProperty("--glow", sc.glow);
     land.innerHTML = sc.draw();
-    // particles: few and small (fewer on phones)
-    const n = innerWidth < 600 ? 8 : 14, pc = sc.pc || ["#fff"]; let html = "";
+    // sky life: drifting clouds by day, twinkling stars (and a thin mist) by night
+    atmo.innerHTML = theme === "dark"
+      ? `<i class="stars" style="box-shadow:${stars(40)}"></i><i class="stars s2" style="box-shadow:${stars(34)}"></i><i class="stars s3" style="box-shadow:${stars(28)}"></i>` + cloud() + cloud()
+      : cloud() + cloud() + cloud() + cloud();
+    // falling / floating particles
+    const c = FX[sc.fx], n = c.n[innerWidth < 600 ? 1 : 0], pc = sc.pc || ["#fff"]; let html = "";
     for (let i = 0; i < n; i++) {
-      const r = Math.random, s = sc.fx === "snow" ? 3 + r() * 4 : sc.fx === "fly" || sc.fx === "seed" ? 3 + r() * 2.5 : 9 + r() * 7;
-      html += `<i style="--x:${(r() * 100).toFixed(1)}%;--y:${(55 + r() * 35).toFixed(1)}%;--s:${s.toFixed(1)}px;--o:${(.55 + r() * .4).toFixed(2)};--t:${(sc.fx === "fly" ? 3 + r() * 3 : 14 + r() * 12).toFixed(1)}s;--dl:${(-r() * 20).toFixed(1)}s;--sw:${((r() - .5) * 140).toFixed(0)}px;--c:${pc[i % pc.length]}"></i>`;
+      const z = r(), s = c.s[0] + z * (c.s[1] - c.s[0]), t = c.t[1] - z * (c.t[1] - c.t[0]);
+      html += `<i style="--x:${f(r() * 100)}%;--y:${f(40 + r() * 50)}%;--t:${f(t)}s;--dl:${f(-r() * t)}s;--o:${f(.4 + z * .55, 2)};--wx:${f((r() - .5) * 160, 0)}px">` +
+        `<b style="--s:${f(s)}px;--sw:${f(12 + r() * 38, 0)}px;--st:${f(2.2 + r() * 2.8)}s;--sd:${f(-r() * 5)}s;--rx:${f(.3 + r() * .7, 2)};--c:${pc[i % pc.length]}"></b></i>`;
     }
     fx.className = "fx " + sc.fx; fx.innerHTML = html;
-    [land, fx].forEach(el => { el.classList.remove("fade"); void el.getBoundingClientRect(); el.classList.add("fade"); });
+    land.classList.remove("fade"); void land.getBoundingClientRect(); land.classList.add("fade");
     cap.textContent = sc.place;
     if (meta) meta.setAttribute("content", sc.sky[0]);
-    const next = ORDER[(ORDER.indexOf(season) + 1) % 4];
-    btn.innerHTML = ICON[season];
-    btn.setAttribute("aria-label", `Season: ${sc.place}. Switch to ${next}`); btn.title = `${sc.place} (click for ${next})`;
   };
-  btn.onclick = () => { season = ORDER[(ORDER.indexOf(season) + 1) % 4]; try { sessionStorage.setItem("season", season); } catch (e) {} render(); };
   addEventListener("themechange", render);
   render();
 })();
