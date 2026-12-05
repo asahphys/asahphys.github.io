@@ -89,7 +89,7 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     root.dataset.theme = t;
     btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
     btn.setAttribute("aria-pressed", String(t === "dark"));
-    if (meta) meta.setAttribute("content", t === "dark" ? "#1a1532" : "#ddd3ea");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#0f0d18" : "#e4dcef");
     window.dispatchEvent(new Event("themechange"));
   };
   apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || "light"));
