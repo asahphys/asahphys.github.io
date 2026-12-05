@@ -95,4 +95,136 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
   apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || "light"));
   btn.onclick = () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("theme", t); } catch (e) {} apply(t); };
 })();
-// The purple cloud sky is pure CSS (#sky in index.html + styles.css): nothing to run here.
+// ---- Four seasons sky: light = American seasons (day), dark = Korean seasons (night) ----
+// The season follows the visitor's date (Dec–Feb winter, Mar–May spring, Jun–Aug summer, Sep–Nov autumn);
+// the button next to the light/dark toggle cycles through the four. Drawn once per change: no per-frame JavaScript.
+(() => {
+  const sky = document.getElementById("sky"); if (!sky) return;
+  const land = sky.querySelector(".land"), fx = sky.querySelector(".fx"), glow = sky.querySelector(".glow"), btn = $("#season-btn"), cap = $("#season-cap");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const ORDER = ["spring", "summer", "autumn", "winter"];
+  const byDate = () => ORDER[Math.floor(((new Date().getMonth() + 10) % 12) / 3)];
+  let season; try { season = sessionStorage.getItem("season"); } catch (e) {}
+  if (!ORDER.includes(season)) season = byDate();
+
+  // --- tiny drawing helpers (viewBox 1600 x 300, ground at the bottom) ---
+  const W = 1600, H = 300; let sd = 7;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const P = (d, c, o = 1) => `<path d="${d}" fill="${c}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+  const wave = (y, a, p) => { let d = `M0 ${y}`; for (let x = 0, i = 0; x < W; x += p, i++) d += ` Q${x + p / 2} ${y + (i % 2 ? a : -a)} ${x + p} ${y}`; return d + ` V${H} H0Z`; };
+  const ridge = pts => `M0 ${H} L${pts.join(" L")} L${W} ${H}Z`;
+  const rect = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
+  const mound = (x, b, w, h) => `M${x - w / 2} ${b}Q${x} ${b - 2 * h} ${x + w / 2} ${b}Z`;
+  const pine = (x, b, h) => `M${x} ${b - h}L${x + h * .3} ${b}L${x - h * .3} ${b}Z`;
+  const tree = (x, b, r, c, t) => P(rect(x - r * .09, b - r * 1.3, r * .18, r * 1.3), t) +
+    `<g fill="${c}"><circle cx="${x}" cy="${b - r * 1.55}" r="${r}"/><circle cx="${x - r * .7}" cy="${b - r * 1.2}" r="${r * .7}"/><circle cx="${x + r * .72}" cy="${b - r * 1.25}" r="${r * .72}"/></g>`;
+  const palm = (x, b, h, l, c) => {
+    const tx = x + l, ty = b - h, st = w => `stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"`;
+    let s = `<path d="M${x} ${b}Q${x + l * .2} ${b - h * .6} ${tx} ${ty}" ${st(7)}/>`;
+    [[-70, 18], [-45, -6], [-8, -22], [40, -8], [72, 20], [-30, 32], [32, 34]].forEach(([dx, dy]) => s += `<path d="M${tx} ${ty}q${dx * .5} ${dy - 18} ${dx} ${dy}" ${st(5)}/>`);
+    return s;
+  };
+  const skyline = (b, lo, hi, c, lit, mark) => {
+    let s = "", x = 0;
+    while (x < W) {
+      const w = 34 + rnd() * 46, h = lo + rnd() * (hi - lo);
+      if (mark && x < mark && x + w > mark - 40) { // landmark: stepped tower with a spire
+        s += P(rect(mark - 32, b - h - 70, 64, h + 70) + rect(mark - 22, b - h - 100, 44, 30) + rect(mark - 12, b - h - 122, 24, 22) + rect(mark - 2, b - h - 168, 4, 46), c);
+        x = mark + 34; continue;
+      }
+      s += P(rect(x, b - h, w - 3, h), c);
+      if (rnd() < .18) s += P(rect(x + w / 2 - 1.5, b - h - 22, 3, 22), c);
+      if (lit) for (let k = 0; k < 5; k++) if (rnd() < .55) s += P(rect(x + 5 + rnd() * (w - 16), b - h + 8 + rnd() * (h - 14), 3.5, 4.5), lit, .85);
+      x += w;
+    }
+    return s;
+  };
+  const hanok = (x, b, w, h, c, lit) => {
+    const y = b - h;
+    return P(rect(x + w * .12, y, w * .76, h), c) +
+      P(`M${x - w * .06} ${y + 5}Q${x + w * .1} ${y - 1} ${x + w * .18} ${y - h * .75}L${x + w * .82} ${y - h * .75}Q${x + w * .9} ${y - 1} ${x + w * 1.06} ${y + 5}Q${x + w / 2} ${y - 4} ${x - w * .06} ${y + 5}Z`, c) +
+      (lit ? P(rect(x + w * .3, y + h * .3, w * .14, h * .5) + rect(x + w * .56, y + h * .3, w * .14, h * .5), lit, .8) : "");
+  };
+  const pagoda = (x, b, c) => { // three-storey stone pagoda (Gyeongju)
+    let s = "", y = b;
+    const blk = (w, h) => { s += P(rect(x - w / 2, y - h, w, h), c); y -= h; };
+    blk(124, 14); blk(98, 24); blk(82, 10);
+    [[46, 36, 92], [40, 22, 80], [34, 18, 68]].forEach(([bw, bh, rw]) => { blk(bw, bh); s += P(`M${x - rw / 2} ${y}q5 -2 9 -10h${rw - 18}q4 8 9 10z`, c); y -= 10; });
+    return s + P(rect(x - 3, y - 28, 6, 28), c);
+  };
+  const tower = (x, t, b, c, lit) => // N Seoul Tower on Namsan
+    P(rect(x - 5, t + 46, 10, b - t - 46) + rect(x - 10, t + 14, 20, 12) + rect(x - 1.5, t - 6, 3, 20), c) +
+    `<rect x="${x - 17}" y="${t + 24}" width="34" height="24" rx="7" fill="${c}"/>` + P(rect(x - 14, t + 33, 28, 3), lit, .9);
+  const row = (xs, fn) => xs.map(fn).join("");
+
+  // --- the eight scenes: sky gradient, sun/moon glow, ground drawing, falling particles ---
+  const SUN = (c = "255,246,220") => `radial-gradient(circle,rgba(${c},.95) 0,rgba(${c},.45) 28%,rgba(${c},0) 68%)`;
+  const MOON = `radial-gradient(circle,#fbf5e6 0 34px,rgba(251,245,230,.28) 37px,rgba(251,245,230,.08) 90px,transparent 70%)`;
+  const SCENES = {
+    light: {
+      spring: { place: "Spring · Washington, D.C.", sky: ["#cfe3f4", "#f8e7ef"], glow: SUN(), fx: "petal", pc: ["#f5bcd0", "#f9d3e0", "#eea7c0"],
+        draw: () => P(wave(208, 10, 320), "#d7dce9") + P(`M${930 - 8} 252L${930 - 5} 92L930 78L${930 + 5} 92L${930 + 8} 252Z`, "#b5bdcd") +
+          row([110, 250, 390, 540, 680, 1160, 1300, 1440, 1580], (x, i) => tree(x, 262, 26 + (i % 3) * 5, i % 2 ? "#f1bfd2" : "#ecaec6", "#a98ea0")) +
+          P(rect(0, 258, W, 42), "#c8d8e9") + P(rect(0, 266, W, 2) + rect(200, 276, 500, 1.5) + rect(900, 284, 520, 1.5), "#e4eef7", .8) },
+      summer: { place: "Summer · California coast", sky: ["#a7d6ef", "#fde8c6"], glow: SUN("255,238,190"), fx: "seed",
+        draw: () => P(rect(0, 205, W, 95), "#8fc5dc") + P(wave(214, 3, 110), "#a6d3e5") +
+          P("M0 300V262Q400 238 800 256T1600 248V300Z", "#efd5a6") +
+          palm(250, 262, 130, 26, "#6c8a86") + palm(1040, 256, 158, 32, "#6c8a86") + palm(1125, 258, 120, -24, "#6c8a86") },
+      autumn: { place: "Fall · New England", sky: ["#d8e3ec", "#f8dcc0"], glow: SUN("255,236,205"), fx: "leaf", pc: ["#e0892f", "#c9502f", "#e9b04a", "#b8432a"],
+        draw: () => { sd = 11; return P(wave(186, 14, 380), "#e8c6a6") + P(wave(222, 10, 260), "#dba174") +
+          P(rect(886, 210, 30, 52), "#f6f0e6") + P("M881 212L901 184L921 212Z M898 184L901 140L904 184Z", "#f6f0e6") +
+          row(Array.from({ length: 22 }, (_, i) => i * 74 + 20), (x, i) => i % 3 === 0 ? P(pine(x, 270, 60 + rnd() * 30), "#7a6b58") : tree(x, 272, 20 + rnd() * 10, ["#e0892f", "#c9502f", "#e9b04a"][i % 3], "#7a6b58")) +
+          P(wave(268, 5, 220), "#b9774a"); } },
+      winter: { place: "Winter · New York City", sky: ["#d6dfea", "#f3f5f8"], glow: SUN("255,255,255"), fx: "snow",
+        draw: () => { sd = 3; return skyline(300, 70, 140, "#cbd3df") + (sd = 5, skyline(300, 40, 110, "#a8b3c5", 0, 960)) + P(rect(0, 284, W, 16), "#eef2f7"); } }
+    },
+    dark: {
+      spring: { place: "Spring · Seoul · 봄", sky: ["#1b1733", "#3d2647"], glow: MOON, fx: "petal", pc: ["#f6c6d8", "#f2b0c9", "#fbe0ea"],
+        draw: () => P(ridge(["0 190", "140 150", "260 176", "400 120", "520 166", "700 140", "860 172", "1000 116", "1150 160", "1320 134", "1460 170", "1600 150"]), "#2b2342") +
+          row([110, 250, 400, 1150, 1300, 1450, 1580], (x, i) => tree(x, 282, 26 + (i % 3) * 5, i % 2 ? "#e9a7c3" : "#d98fb2", "#120e1e")) +
+          hanok(560, 282, 150, 34, "#120e1e", "#ffcf8a") + hanok(740, 282, 170, 40, "#120e1e", "#ffcf8a") + hanok(940, 282, 140, 32, "#120e1e", "#ffcf8a") +
+          P(rect(0, 280, W, 20), "#120e1e") },
+      summer: { place: "Summer · Jeju · 여름", sky: ["#08172a", "#143a48"], glow: MOON, fx: "fly",
+        draw: () => P("M0 300V236Q400 220 650 160L760 132Q800 124 840 132L950 160Q1200 220 1600 232V300Z", "#10283a") +
+          P(rect(0, 250, W, 50), "#0b2533") + P(rect(1230, 258, 90, 2) + rect(1250, 268, 60, 2) + rect(1265, 278, 34, 2), "#dfeaf2", .35) +
+          P(mound(170, 266, 440, 44) + mound(500, 266, 300, 26) + "M0 300V260Q420 254 700 274Q780 288 860 300Z", "#06121b") },
+      autumn: { place: "Autumn · Gyeongju · 가을", sky: ["#1c1426", "#4a2a22"], glow: MOON, fx: "ginkgo", pc: ["#f2c14e", "#e8a93a", "#f7d679"],
+        draw: () => P(mound(300, 272, 540, 70) + mound(760, 272, 420, 52) + mound(1280, 272, 620, 82), "#2b1b24") +
+          row([140, 560, 1180, 1430], (x, i) => tree(x, 272, 30 + (i % 2) * 8, "#e8b53e", "#140c12")) +
+          pagoda(960, 272, "#140c12") + P(rect(0, 270, W, 30), "#140c12") },
+      winter: { place: "Winter · Namsan, Seoul · 겨울", sky: ["#0d1426", "#25314b"], glow: MOON, fx: "snow",
+        draw: () => { sd = 9; return P(ridge(["0 200", "200 168", "380 190", "560 150", "760 186", "1100 160", "1300 184", "1460 156", "1600 176"]), "#1a2339") +
+          skyline(300, 20, 64, "#0e1426", "#ffd68a") + P("M560 300Q900 120 1240 300Z", "#0a0f1c") + tower(900, 92, 214, "#0a0f1c", "#ffd68a"); } }
+    }
+  };
+
+  const ICON = {
+    spring: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="6.8" r="2.7"/><circle cx="16.9" cy="10.4" r="2.7"/><circle cx="15" cy="16.1" r="2.7"/><circle cx="9" cy="16.1" r="2.7"/><circle cx="7.1" cy="10.4" r="2.7"/></svg>`,
+    summer: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3.4"/><path d="M12 3.2v1.6M5.6 5.6l1.1 1.1M18.4 5.6l-1.1 1.1M3 18c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></svg>`,
+    autumn: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8"/></svg>`,
+    winter: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 6.6l2.4-2M9.6 19.4 12 17.4l2.4 2"/></svg>`
+  };
+
+  const render = () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light", sc = SCENES[theme][season];
+    sky.style.background = `linear-gradient(180deg,${sc.sky[0]},${sc.sky[1]})`;
+    glow.style.setProperty("--glow", sc.glow);
+    land.innerHTML = sc.draw();
+    // particles: few and small (fewer on phones)
+    const n = innerWidth < 600 ? 8 : 14, pc = sc.pc || ["#fff"]; let html = "";
+    for (let i = 0; i < n; i++) {
+      const r = Math.random, s = sc.fx === "snow" ? 3 + r() * 4 : sc.fx === "fly" || sc.fx === "seed" ? 3 + r() * 2.5 : 9 + r() * 7;
+      html += `<i style="--x:${(r() * 100).toFixed(1)}%;--y:${(55 + r() * 35).toFixed(1)}%;--s:${s.toFixed(1)}px;--o:${(.55 + r() * .4).toFixed(2)};--t:${(sc.fx === "fly" ? 3 + r() * 3 : 14 + r() * 12).toFixed(1)}s;--dl:${(-r() * 20).toFixed(1)}s;--sw:${((r() - .5) * 140).toFixed(0)}px;--c:${pc[i % pc.length]}"></i>`;
+    }
+    fx.className = "fx " + sc.fx; fx.innerHTML = html;
+    [land, fx].forEach(el => { el.classList.remove("fade"); void el.getBoundingClientRect(); el.classList.add("fade"); });
+    cap.textContent = sc.place;
+    if (meta) meta.setAttribute("content", sc.sky[0]);
+    const next = ORDER[(ORDER.indexOf(season) + 1) % 4];
+    btn.innerHTML = ICON[season];
+    btn.setAttribute("aria-label", `Season: ${sc.place}. Switch to ${next}`); btn.title = `${sc.place} (click for ${next})`;
+  };
+  btn.onclick = () => { season = ORDER[(ORDER.indexOf(season) + 1) % 4]; try { sessionStorage.setItem("season", season); } catch (e) {} render(); };
+  addEventListener("themechange", render);
+  render();
+})();
