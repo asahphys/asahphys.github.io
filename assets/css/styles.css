@@ -1,15 +1,17 @@
 /* ===================================================================
-   FOUR SEASONS: light mode = four American seasons (daytime),
-   dark mode = four Korean seasons (night).
-   The season follows the visitor's date automatically (preview another with ?season=spring in the URL).
-   Everything is drawn in code (gradient sky + inline SVG skyline + a few CSS particles):
-   no images, no WebGL, no per-frame JavaScript. Particles move with GPU transforms only.
+   FOUR SEASONS, ONE PER SCROLL: the sky changes season as you scroll, like episodes of a drama.
+   Light mode = American drama by day (D.C. spring -> California summer -> New England fall -> New York winter),
+   with golden sun rays and lens flare.
+   Dark mode = Korean drama by night (Seoul spring -> Jeju summer -> Gyeongju autumn -> Namsan winter),
+   with moonlight and soft bokeh lights.
+   Welcome = spring, Leadership = summer, Projects = autumn, Music & Movies = winter.
+   Everything is drawn in code (gradients + inline SVG + CSS particles): no images, no WebGL.
    Scene colours and drawings live in assets/js/main.js (SCENES).
    =================================================================== */
 :root{
   /* calm, professional palette: navy ink on light cards */
   --bg:#eef1f6;--ink:#1f2433;--deep:#141a2b;--mut:#4a5266;--line:rgba(20,26,43,.12);--line2:rgba(20,26,43,.28);
-  --card:rgba(255,255,255,.9);--card2:rgba(255,255,255,.97);--pill:rgba(20,26,43,.06);--dotfill:#f4f6fa;
+  --card:rgba(255,255,255,.93);--card2:rgba(255,255,255,.97);--pill:rgba(20,26,43,.06);--dotfill:#f4f6fa;
   --shadow:0 10px 28px rgba(20,26,43,.08);
   --veil:linear-gradient(90deg,rgba(255,255,255,.38),rgba(255,255,255,0) 62%);
   --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
@@ -18,7 +20,7 @@
 }
 html[data-theme="dark"]{
   --bg:#0d1120;--ink:#e8eaf2;--deep:#ffffff;--mut:#b4bacb;--line:rgba(225,230,255,.13);--line2:rgba(225,230,255,.32);
-  --card:rgba(16,20,34,.9);--card2:rgba(22,27,44,.96);--pill:rgba(225,230,255,.08);--dotfill:#141827;
+  --card:rgba(16,20,34,.94);--card2:rgba(22,27,44,.96);--pill:rgba(225,230,255,.08);--dotfill:#141827;
   --shadow:0 16px 40px rgba(2,4,14,.45);
   --veil:linear-gradient(90deg,rgba(6,8,18,.38),rgba(6,8,18,0) 62%);
   color-scheme:dark
@@ -30,13 +32,32 @@ h1,h2,h3{font-family:var(--serif);color:var(--deep);line-height:1.2}
 a{color:inherit}
 ::selection{background:var(--deep);color:var(--bg)}
 
-/* ---------- Sky: season scene behind the whole page ---------- */
-#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg);transition:background .8s}
-#sky .glow{position:absolute;top:-60px;right:30vw;width:420px;height:420px;border-radius:50%;background:var(--glow,none);opacity:.95}
+/* ---------- Sky: four stacked season scenes, cross-faded by scroll ---------- */
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg)}
+#sky .scene{position:absolute;inset:0;opacity:0;visibility:hidden}
+#sky .scene.vis{visibility:visible}
+#sky .scene:not(.vis) *{animation-play-state:paused!important}
+#sky .tint{position:absolute;inset:0}
+#sky .glow{position:absolute;top:-60px;right:5vw;width:420px;height:420px;border-radius:50%;background:var(--glow,none);opacity:.95}
 #sky .land{position:absolute;left:0;bottom:0;width:100%;height:min(32vh,290px);display:block}
-#sky .land.fade{animation:fadein 1s ease both}
-@keyframes fadein{from{opacity:0}}
-#sky::after{content:"";position:absolute;inset:0;background:var(--veil)}
+/* readability veil on the text side + cinematic vignette */
+#sky::after{content:"";position:absolute;inset:0;z-index:9;background:var(--veil),radial-gradient(ellipse 120% 90% at 50% 45%,transparent 55%,var(--vig) 100%)}
+:root{--vig:rgba(60,40,70,.16)}
+html[data-theme="dark"]{--vig:rgba(0,0,6,.6)}
+
+/* American drama: slow-turning golden sun rays + soft lens flare */
+#sky .rays{position:absolute;left:50%;top:50%;width:1800px;height:1800px;margin:-900px 0 0 -900px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(var(--rc),0) 0deg 7deg,rgba(var(--rc),.22) 9deg,rgba(var(--rc),0) 12deg 19deg);
+  -webkit-mask:radial-gradient(circle,#000 6%,transparent 60%);mask:radial-gradient(circle,#000 6%,transparent 60%);animation:turn 140s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+#sky .flare{position:absolute;inset:0;animation:flare 7s ease-in-out infinite alternate;
+  background:radial-gradient(circle at 58% 30%,rgba(255,236,200,.35) 0 10px,transparent 13px),radial-gradient(circle at 52% 42%,rgba(255,200,150,.16) 0 34px,transparent 37px),radial-gradient(circle at 44% 58%,rgba(190,220,255,.14) 0 20px,transparent 23px),radial-gradient(circle at 36% 74%,rgba(255,210,170,.12) 0 60px,transparent 64px)}
+@keyframes flare{from{opacity:.45}to{opacity:1}}
+
+/* Korean drama: soft out-of-focus city/firefly lights */
+#sky .bokeh{position:absolute;inset:0}
+#sky .bokeh i{position:absolute;border-radius:50%;opacity:var(--o);background:radial-gradient(circle,rgba(var(--c),.9) 0,rgba(var(--c),.45) 45%,rgba(var(--c),0) 70%);animation:bokeh var(--t) ease-in-out var(--dl) infinite alternate;will-change:transform,opacity}
+@keyframes bokeh{from{transform:translate3d(0,0,0) scale(.9)}to{transform:translate3d(var(--bx),-26px,0) scale(1.08);opacity:calc(var(--o)*.45)}}
 
 /* sun / moon breathes very slowly */
 #sky .glow{animation:breathe 9s ease-in-out infinite alternate}
@@ -75,8 +96,11 @@ html:not([data-theme="dark"]) .fx.snow b{background:#fff;box-shadow:0 0 0 .5px r
 .fx.fly b{border-radius:50%;background:#f4fbb0;box-shadow:0 0 10px 3px rgba(225,240,130,.6);animation:blink var(--st) ease-in-out var(--sd) infinite}
 @keyframes blink{0%,100%{opacity:.04}45%,60%{opacity:1}}
 
-/* small label naming the current scene (desktop only) */
-.season-cap{position:fixed;left:5vw;bottom:18px;z-index:15;padding:5px 14px;font-size:13px;font-weight:500;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
+/* drama-style title card naming the current episode / season (desktop only) */
+.season-cap{position:fixed;left:5vw;bottom:20px;z-index:15;padding:8px 18px 9px;font:italic 400 16px/1.25 var(--serif);color:var(--deep);background:var(--card);border:1px solid var(--line);border-left:3px solid var(--deep);border-radius:4px;box-shadow:var(--shadow)}
+.season-cap small{display:block;font:700 10.5px/1.4 var(--sans);font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin-bottom:1px}
+.season-cap.swap{animation:capin .9s cubic-bezier(.2,.7,.2,1)}
+@keyframes capin{from{opacity:0;transform:translateY(10px)}}
 .season-cap:empty{display:none}
 
 /* ---------- Header ---------- */
@@ -216,6 +240,6 @@ footer{position:relative;text-align:center;padding:26px 5vw;font-size:13.5px;col
   .logo{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){
-  .fx{display:none}.rv.in{animation:none}#sky .land.fade,#sky .glow,.atmo *,#sky .land .tw{animation:none}
+  .fx{display:none}.rv.in{animation:none}#sky *,.season-cap.swap{animation:none!important}
   .song:hover .disc{animation:none}.vinyl .arm{transition:none}
 }
