@@ -35,10 +35,10 @@ window.SITE = {
   projects: [
     { title: "Daily Ridership Forecasting for Jakarta Public Transit (Transjakarta, MRT, KRL, LRT)", icon: "train", type: "SK5004 Machine Learning · ITB · 2026", text: "Forecast daily passenger counts across Jakarta's four transit modes using open data from Satu Data Jakarta, benchmarked against a same-day-last-week baseline, and traced the LRT demand anomaly after Idulfitri 2026.", tech: ["Python", "Time series"], link: "" },
     { title: "Heart Disease Risk Classification", icon: "heart", type: "AI & Machine Learning · ITB · 2026", text: "Tuned a linear SVM to find the hyperplane separating higher- and lower-risk patients and benchmarked it against k-nearest neighbours, using stratified 5-fold cross-validation with F1 as the selection metric.", tech: ["Python", "scikit-learn"], link: "" },
-    { title: "MTA New York: Post-COVID Strategic Transit Audit", icon: "train", text: "", tech: [], link: "" },
+    { title: "MTA New York: Post-COVID Strategic Transit Audit", icon: "train", text: "Audited McKinsey's post-COVID ridership recovery scenarios for New York's MTA against actual data through 2026, exposing over-optimism in the core transit network and unexpected outperformance in regional corridors, then distilled the fiscal exposure into an interactive executive dashboard.", tech: [], link: "" },
     { title: "Automated Loan Eligibility Evaluation", icon: "loan", type: "AI & Machine Learning · ITB · 2026", text: "Built SVM and kNN classifiers to automate loan eligibility decisions, validated both on a held-out test set and compared their accuracy.", tech: ["Python", "scikit-learn"], link: "" },
-    { title: "Win-Wins for All: Shared Value Through the BI × CowTribe Partnership", icon: "care", text: "", tech: [], link: "" },
-    { title: "Uncovering the Key Drivers of Crop Yield", icon: "mining", text: "", tech: [], link: "" },
+    { title: "Win-Wins for All: Shared Value Through the BI × CowTribe Partnership", icon: "care", text: "Built a consulting-style case study on how Boehringer Ingelheim and CowTribe could expand last-mile veterinary care for smallholder farmers in Ghana, mapping win-wins from cold-chain distribution and agent training to ESG positioning and long-term food security.", tech: [], link: "" },
+    { title: "Uncovering the Key Drivers of Crop Yield", icon: "mining", text: "Explored the environmental drivers of crop yield across 100 observations with exploratory analysis and classification modelling: rainfall emerged as the dominant predictor (r = 0.90), while land area, temperature and humidity had negligible impact.", tech: [], link: "" },
   ],
 
   // Music list (shown below Projects): add or remove lines freely
