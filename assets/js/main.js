@@ -80,7 +80,7 @@ addEventListener("pointermove", e => { if (drag) track.scrollLeft = sl - (e.clie
 addEventListener("pointerup", () => { if (!drag) return; drag = false; track.classList.remove("drag"); go(Math.round(track.scrollLeft / track.clientWidth)); });
 show(0);
 $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySelectorAll("nav a").forEach(a => a.onclick = () => $("nav").classList.remove("open"));
-// ---- Light / dark mode: button next to the logo, remembers the choice, first visit = dark (noir) ----
+// ---- Light / dark mode: button next to the logo, remembers the choice, first visit = light (lavender sky) ----
 (() => {
   const root = document.documentElement, btn = $("#theme"), meta = document.querySelector('meta[name="theme-color"]');
   const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
@@ -89,91 +89,10 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     root.dataset.theme = t;
     btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
     btn.setAttribute("aria-pressed", String(t === "dark"));
-    if (meta) meta.setAttribute("content", t === "dark" ? "#050505" : "#f4f3ef");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#1a1532" : "#ddd3ea");
     window.dispatchEvent(new Event("themechange"));
   };
-  apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || "dark"));
+  apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || "light"));
   btn.onclick = () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("theme", t); } catch (e) {} apply(t); };
 })();
-// ---- Noir liquid backdrop for the WHOLE page (fixed WebGL layer) ----
-// Dark mode = black lacquer with liquid-silver highlights; light mode = ivory with flowing graphite ink.
-// The liquid drifts slowly, bends around the cursor and shifts as you scroll. No WebGL -> a static monochrome gradient.
-(() => {
-  if (document.getElementById("liquid")) return;
-  const root = document.documentElement;
-  const calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const box = document.createElement("div"); box.id = "liquid"; box.setAttribute("aria-hidden", "true");
-  box.innerHTML = '<canvas></canvas><i class="grain"></i><i class="vig"></i>';
-  document.body.prepend(box);
-  const cv = box.querySelector("canvas");
-  let gl = null; try { gl = cv.getContext("webgl", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" }); } catch (e) {}
-  const flat = () => { box.classList.add("flat"); box.classList.remove("on"); };
-  if (!gl) return flat();
-  const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-  const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 R;uniform float T;uniform vec2 M;uniform float D;uniform float S;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
-float F(vec2 p){vec2 q=vec2(fbm(p+vec2(0.,T*.05)),fbm(p+vec2(5.2,1.3)-T*.04));return fbm(p+2.6*q+vec2(1.7,9.2)+T*.015);}
-void main(){
-  float k=min(R.x,R.y);
-  vec2 p=(gl_FragCoord.xy-.5*R)/k;
-  vec2 m=(M*R-.5*R)/k;
-  vec2 d=p-m;float g=exp(-dot(d,d)*7.);
-  float a=g*1.1;p=m+mat2(cos(a),-sin(a),sin(a),cos(a))*d;
-  p=p*1.35+vec2(0.,S*.3);
-  float e=.012,f=F(p),fx=F(p+vec2(e,0.)),fy=F(p+vec2(0.,e));
-  vec3 N=normalize(vec3((f-fx)/e*.22,(f-fy)/e*.22,1.));
-  vec3 L=normalize(vec3(-.5,.6,.65));
-  float spec=pow(max(dot(reflect(-L,N),vec3(0.,0.,1.)),0.),22.);
-  float env=.5+.5*sin(N.x*7.+N.y*5.+f*11.);
-  float rim=smoothstep(.0,.3,1.-N.z);
-  float hl=.36*pow(env,5.)*rim+.5*spec;
-  float dk=.012+.05*f+hl;
-  float lt=.962-.06*f-.62*hl;
-  float c=mix(lt,dk,D);
-  gl_FragColor=vec4(vec3(c)*mix(vec3(1.),vec3(.97,.985,1.02),D),1.);
-}`;
-  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
-  const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-  if (!vs || !fs) return flat();
-  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return flat();
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = x => gl.getUniformLocation(pr, x), uR = U("R"), uT = U("T"), uM = U("M"), uD = U("D"), uS = U("S");
-  const dark = () => root.dataset.theme === "light" ? 0 : 1;
-  let time = 40 + Math.random() * 60, mx = .72, my = .62, tx = mx, ty = my, sc = 0, ssc = 0, dk = dark(), tdk = dk, raf = 0, last = 0, lost = false;
-  function fit() {
-    const q = Math.min(devicePixelRatio || 1, 2) * (innerWidth < 700 ? .4 : .5); // render at half resolution: smooth liquid, light on the GPU
-    cv.width = Math.max(1, Math.round(innerWidth * q)); cv.height = Math.max(1, Math.round(innerHeight * q));
-    gl.viewport(0, 0, cv.width, cv.height);
-  }
-  function draw() {
-    gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, time); gl.uniform2f(uM, mx, my);
-    gl.uniform1f(uD, dk); gl.uniform1f(uS, ssc); gl.drawArrays(gl.TRIANGLES, 0, 3);
-  }
-  function frame(now) {
-    raf = 0; if (lost) return;
-    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; time += dt;
-    const f = x => Math.min(1, dt * x);
-    mx += (tx - mx) * f(2.2); my += (ty - my) * f(2.2); ssc += (sc - ssc) * f(3); dk += (tdk - dk) * f(3.5);
-    draw(); play();
-  }
-  function play() { if (!raf && !lost && !document.hidden && !calm) raf = requestAnimationFrame(frame); }
-  const still = () => { if (calm) { dk = tdk; draw(); } };
-  fit(); draw(); requestAnimationFrame(() => box.classList.add("on")); play();
-  addEventListener("pointermove", e => { tx = e.clientX / innerWidth; ty = 1 - e.clientY / innerHeight; }, { passive: true });
-  addEventListener("scroll", () => { sc = scrollY / Math.max(1, innerHeight); if (calm) { ssc = sc; draw(); } }, { passive: true });
-  addEventListener("resize", () => { fit(); draw(); });
-  addEventListener("themechange", () => { tdk = dark(); still(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; last = 0; } else play(); });
-  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; flat(); });
-})();
+// The purple cloud sky is pure CSS (#sky in index.html + styles.css): nothing to run here.
