@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ardiansah</title>
 <meta name="description" content="Portfolio of Ardiansah, Master's candidate in Physics at Institut Teknologi Bandung, working at the intersection of AI, data analytics and the energy transition.">
-<meta name="theme-color" content="#050505">
+<meta name="theme-color" content="#ddd3ea">
 <link rel="canonical" href="https://asahphys.github.io/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
@@ -21,11 +21,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-<!-- Apply the saved theme before the page paints (first visit = dark "noir"), so there is no flash -->
-<script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t="dark";document.documentElement.dataset.theme=t})()</script>
+<!-- Apply the saved theme before the page paints (first visit = light lavender sky), so there is no flash -->
+<script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t="light";document.documentElement.dataset.theme=t})()</script>
 <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
+
+<!-- Purple cloud sky behind the whole page (image + slow CSS drift, see styles.css) -->
+<div id="sky" aria-hidden="true"><i class="clouds"></i></div>
 
 <!-- Top bar: all text on this page comes from data/content.js -->
 <header>
