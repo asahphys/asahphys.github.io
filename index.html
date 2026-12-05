@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ardiansah</title>
 <meta name="description" content="Portfolio of Ardiansah, Master's candidate in Physics at Institut Teknologi Bandung, working at the intersection of AI, data analytics and the energy transition.">
-<meta name="theme-color" content="#e4dcef">
+<meta name="theme-color" content="#eef1f6">
 <link rel="canonical" href="https://asahphys.github.io/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
@@ -20,15 +20,16 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-<!-- Apply the saved theme before the page paints (first visit = light lavender sky), so there is no flash -->
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<!-- Apply the saved theme before the page paints (first visit = light: American seasons), so there is no flash -->
 <script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t="light";document.documentElement.dataset.theme=t})()</script>
 <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
 
-<!-- Purple cloud sky behind the whole page (image + slow CSS drift, see styles.css) -->
-<div id="sky" aria-hidden="true"><i class="clouds"></i></div>
+<!-- Four-seasons sky behind the whole page: light = American seasons, dark = Korean seasons (drawn by main.js, styled in styles.css) -->
+<div id="sky" aria-hidden="true"><i class="glow"></i><svg class="land" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice"></svg><div class="fx"></div></div>
+<p id="season-cap" class="season-cap" aria-live="polite"></p>
 
 <!-- Top bar: all text on this page comes from data/content.js -->
 <header>
@@ -38,6 +39,7 @@
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
     </button>
+    <button id="season-btn" type="button" aria-label="Change season" title="Change season"></button>
   </div>
   <button id="menu" aria-label="Open menu">☰</button>
   <nav aria-label="Main">
