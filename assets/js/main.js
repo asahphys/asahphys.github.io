@@ -53,6 +53,47 @@ const MOVIES = (S.movies || []).slice().sort((a, b) => new Date(a.date) - new Da
 const fmtDate = d => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleDateString("en", { month: "short", year: "numeric", timeZone: "UTC" }); };
 $("#movie-list").innerHTML = MOVIES.map(m => `<div class="movie"><div class="poster"><img src="${esc(m.poster)}" alt="Poster of ${esc(m.title)}" loading="lazy" draggable="false"></div><div class="meta"><b>${esc(m.title)}</b>${fmtDate(m.date) ? `<small>Released ${fmtDate(m.date)}</small>` : ""}</div></div>`).join("");
 if (!MOVIES.length) $("#movies").style.display = "none";
+// ---- Photos I took myself: framed slideshow, separate from the face gallery ----
+// Moves on by itself every S.photoInterval seconds (default 5). The progress bar's CSS animation is the timer,
+// so pausing (hover, pause button, section off-screen, tab hidden) simply pauses that animation.
+(() => {
+  const PH = (S.photos || []).filter(p => p && p.src), frame = $("#ph-frame");
+  if (!PH.length) { $("#photos").style.display = "none"; return; }
+  set("#photo-sub", S.photoSubtitle || "");
+  frame.style.setProperty("--ph-dur", (+S.photoInterval > 0 ? +S.photoInterval : 5) + "s");
+  const stage = $("#ph-stage"), bars = $("#ph-bars"), count = $("#ph-count"), capEl = $("#ph-cap"), playBtn = $("#ph-play");
+  const pad = n => String(n).padStart(2, "0");
+  stage.insertAdjacentHTML("afterbegin", PH.map((p, i) =>
+    `<figure class="ph" aria-hidden="true"><div class="ph-bg" style="background-image:url(&quot;${esc(p.src)}&quot;)"></div>` +
+    `<img src="${esc(p.src)}" alt="${esc(p.caption || `Photo ${i + 1} taken by ${S.name}`)}" loading="${i < 2 ? "eager" : "lazy"}" draggable="false"></figure>`).join(""));
+  bars.innerHTML = PH.map((_, i) => `<i data-i="${i}"><b></b></i>`).join("");
+  const slides = [...stage.querySelectorAll(".ph")], segs = [...bars.children];
+  let cur = -1, userPaused = false, hover = false, offscreen = false;
+  const go = i => {
+    i = (i + PH.length) % PH.length;
+    slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.setAttribute("aria-hidden", String(k !== i)); });
+    segs.forEach((s, k) => { s.classList.remove("cur"); s.classList.toggle("done", k < i); });
+    void bars.offsetWidth; segs[i].classList.add("cur"); // restart the 5 s bar
+    const im = slides[i].querySelector("img"); im.style.animation = "none"; void im.offsetWidth; im.style.animation = "";
+    [1, 2].forEach(d => slides[(i + d) % PH.length].querySelector("img").loading = "eager"); // preload the next ones
+    cur = i; count.textContent = `${pad(i + 1)} / ${pad(PH.length)}`; capEl.textContent = PH[i].caption || "";
+  };
+  const sync = () => frame.classList.toggle("paused", userPaused || hover || offscreen || document.hidden);
+  bars.addEventListener("animationend", () => go(cur + 1));
+  bars.onclick = e => { const s = e.target.closest("i"); if (s) go(+s.dataset.i); };
+  $(".ph-prev").onclick = () => go(cur - 1); $(".ph-next").onclick = () => go(cur + 1);
+  playBtn.onclick = () => { userPaused = !userPaused; playBtn.setAttribute("aria-pressed", String(userPaused)); playBtn.setAttribute("aria-label", userPaused ? "Play slideshow" : "Pause slideshow"); sync(); };
+  stage.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { hover = true; sync(); } }); stage.addEventListener("pointerleave", () => { hover = false; sync(); });
+  frame.addEventListener("keydown", e => { if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); });
+  document.addEventListener("visibilitychange", sync);
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { offscreen = !es[0].isIntersecting; sync(); }, { threshold: .25 }).observe(frame);
+  // swipe (finger or mouse drag)
+  let x0 = null;
+  stage.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; x0 = e.clientX; stage.classList.add("drag"); });
+  const end = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; stage.classList.remove("drag"); if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); };
+  addEventListener("pointerup", end); addEventListener("pointercancel", () => { x0 = null; stage.classList.remove("drag"); });
+  go(0); sync();
+})();
 // ---- Instagram-style gallery ----
 const G = S.gallery, track = $("#track"), dots = $("#dots"); let cur = 0;
 if (!G.length) $("#gallery").style.display = "none";
