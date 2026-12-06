@@ -41,7 +41,28 @@ window.SITE = {
     { title: "Uncovering the Key Drivers of Crop Yield", icon: "mining", text: "Explored the environmental drivers of crop yield across 100 observations with exploratory analysis and classification modelling: rainfall emerged as the dominant predictor (r = 0.90), while land area, temperature and humidity had negligible impact.", tech: [], link: "" },
   ],
 
-  // Music list (shown below Projects): add or remove lines freely
+  // Photos I took myself (shown below Projects, separate from the face gallery).
+  // Files go in assets/img/photos/. "caption" is optional (e.g. "ITB Ganesha campus, Bandung"); leave "" for none.
+  // photoInterval = seconds each photo stays on screen before the next one slides in.
+  photoSubtitle: "Some of the views I've taken with my phone",
+  photoInterval: 5,
+  photos: [
+    { src: "assets/img/photos/01.jpg", caption: "" },
+    { src: "assets/img/photos/02.jpg", caption: "" },
+    { src: "assets/img/photos/03.jpg", caption: "" },
+    { src: "assets/img/photos/04.jpg", caption: "" },
+    { src: "assets/img/photos/05.jpg", caption: "" },
+    { src: "assets/img/photos/06.jpg", caption: "" },
+    { src: "assets/img/photos/07.jpg", caption: "" },
+    { src: "assets/img/photos/08.jpg", caption: "" },
+    { src: "assets/img/photos/09.jpg", caption: "" },
+    { src: "assets/img/photos/10.jpg", caption: "" },
+    { src: "assets/img/photos/11.jpg", caption: "" },
+    { src: "assets/img/photos/12.jpg", caption: "" },
+    { src: "assets/img/photos/13.jpg", caption: "" }
+  ],
+
+  // Music list (shown below Photos): add or remove lines freely
   musicSubtitle: "Some of the songs I listen to through the years",
   songs: [
     { title: "Queen Of Disaster", artist: "Lana Del Rey", date: "2013-05-16" },
