@@ -213,6 +213,43 @@ html[data-theme="dark"] #theme .sun{opacity:1;transform:none}
 .meta b{display:block;color:var(--deep);font-weight:600;line-height:1.3}
 .meta small{display:block;font-size:14px;font-weight:400;color:var(--mut)}
 
+/* ---------- Photos (my own shots): matted frame, auto slideshow, story-style progress ---------- */
+.photos-sub{color:var(--mut);font-size:15px;font-style:italic;font-family:var(--serif);margin:-8px 0 16px!important}
+.frame{--ph-dur:5s;position:relative;padding:12px 12px 0;background:var(--card2);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);outline:none}
+.frame:focus-visible{outline:2px solid var(--deep);outline-offset:3px}
+.ph-stage{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:3px;background:#11151f;touch-action:pan-y;cursor:grab;user-select:none}
+.ph-stage.drag{cursor:grabbing}
+.ph{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 1.1s ease;pointer-events:none}
+.ph.on{opacity:1}
+/* blurred copy fills the frame, so portrait photos are shown whole without black bars */
+.ph-bg{position:absolute;inset:-30px;background:center/cover no-repeat;filter:blur(22px) brightness(.78) saturate(1.1);transform:scale(1.08)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center;will-change:transform}
+.ph.on img{animation:kenburns calc(var(--ph-dur) + 1.2s) ease-out both}
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.045)}}
+.ph-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.32),transparent 16%,transparent 80%,rgba(0,0,0,.28))}
+.ph-bars{position:absolute;z-index:3;top:10px;left:12px;right:12px;display:flex;gap:4px}
+.ph-bars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;cursor:pointer}
+.ph-bars b{display:block;height:100%;width:0;background:#fff}
+.ph-bars .done b{width:100%}
+.ph-bars .cur b{animation:phbar var(--ph-dur) linear forwards}
+.frame.paused .ph-bars .cur b,.frame.paused .ph.on img{animation-play-state:paused}
+@keyframes phbar{to{width:100%}}
+.ph-mark{position:absolute;z-index:3;right:12px;bottom:10px;font:italic 500 13px/1 var(--serif);letter-spacing:.03em;color:rgba(255,255,255,.82);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.ph-arr{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.6);background:rgba(20,26,43,.45);color:#fff;font-size:21px;line-height:1;cursor:pointer;opacity:0;transition:.25s}
+.ph-stage:hover .ph-arr,.ph-arr:focus-visible{opacity:1}
+.ph-prev{left:12px}.ph-next{right:12px}
+.ph-foot{display:flex;align-items:center;gap:14px;padding:12px 4px 13px;min-height:50px}
+.ph-shot{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;font:700 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.ph-shot svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.ph-cap{flex:1;min-width:0;font:italic 400 15px/1.35 var(--serif);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-ctrl{display:inline-flex;align-items:center;gap:10px;margin-left:auto;flex:0 0 auto}
+.ph-count{font:600 13px/1 var(--sans);letter-spacing:.06em;color:var(--deep);font-variant-numeric:tabular-nums}
+#ph-play{width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--deep);cursor:pointer;display:grid;place-items:center;transition:background .3s,color .3s}
+#ph-play:hover{background:var(--deep);color:var(--bg)}
+#ph-play svg{grid-area:1/1;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#ph-play .play{display:none;fill:currentColor;stroke-width:1.4}
+#ph-play[aria-pressed="true"] .play{display:block}#ph-play[aria-pressed="true"] .pause{display:none}
+
 /* ---------- Footer ---------- */
 footer{position:relative;text-align:center;padding:26px 5vw;font-size:13.5px;color:var(--mut);border-top:1px solid var(--line);background:color-mix(in srgb,var(--card2) 88%,transparent)}
 .contact{position:absolute;right:5vw;top:50%;transform:translateY(-50%);display:flex;gap:10px}
@@ -221,7 +258,7 @@ footer{position:relative;text-align:center;padding:26px 5vw;font-size:13.5px;col
 .contact a:hover{background:var(--deep);color:var(--bg);transform:translateY(-2px)}
 
 /* ---------- Responsive ---------- */
-@media(hover:none){.arr{display:none}}
+@media(hover:none){.arr,.ph-arr{display:none}}
 @media(max-width:860px){
   #menu{display:block}
   nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:18px;background:var(--card2);padding:22px 5vw;border-bottom:1px solid var(--line)}
@@ -238,8 +275,10 @@ footer{position:relative;text-align:center;padding:26px 5vw;font-size:13.5px;col
   .lead{padding:14px;gap:12px}.lead::before{left:-23px;top:22px}.lead::after{left:-20px;top:25px}
   .contact{position:static;transform:none;justify-content:center;margin-top:12px}
   .logo{font-size:19px}
+  .frame{padding:8px 8px 0}.ph-foot{gap:10px}.ph-cap{display:none}
 }
 @media(prefers-reduced-motion:reduce){
   .fx{display:none}.rv.in{animation:none}#sky *,.season-cap.swap{animation:none!important}
   .song:hover .disc{animation:none}.vinyl .arm{transition:none}
+  .ph{transition:none}.ph.on img{animation:none}
 }
