@@ -45,6 +45,7 @@
     <a href="#gallery">Gallery</a>
     <a href="#leadership">Leadership</a>
     <a href="#projects">Projects</a>
+    <a href="#photos">Photos</a>
     <a href="#music">Music</a>
     <a href="#movies">Movies</a>
   </nav>
@@ -76,6 +77,25 @@
     <div class="col">
       <div id="leadership" class="blk"><h2>Leadership</h2><div class="chips" id="leadership-list"></div></div>
       <div id="projects" class="blk"><h2>Projects</h2><div id="project-list"></div></div>
+      <!-- PHOTOS I took myself: separate from the face gallery above. Framed slideshow, changes photo every 5 s (list in content.js -> photos) -->
+      <div id="photos" class="blk"><h2>Photos</h2><p class="photos-sub" id="photo-sub"></p>
+        <figure class="frame rv" id="ph-frame" tabindex="0" aria-roledescription="carousel" aria-label="Photos taken by Ardiansah">
+          <div class="ph-stage" id="ph-stage">
+            <div class="ph-bars" id="ph-bars" aria-hidden="true"></div>
+            <span class="ph-mark" aria-hidden="true">© Ardiansah</span>
+            <button class="ph-arr ph-prev" type="button" aria-label="Previous photo">‹</button>
+            <button class="ph-arr ph-next" type="button" aria-label="Next photo">›</button>
+          </div>
+          <figcaption class="ph-foot">
+            <span class="ph-shot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><circle cx="12" cy="7" r="1.6"/></svg>Shot on my phone</span>
+            <span class="ph-cap" id="ph-cap"></span>
+            <span class="ph-ctrl">
+              <button id="ph-play" type="button" aria-label="Pause slideshow" aria-pressed="false"><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
+              <span class="ph-count" id="ph-count" aria-live="polite"></span>
+            </span>
+          </figcaption>
+        </figure>
+      </div>
       <div id="music" class="blk"><h2>Music</h2><p class="music-sub" id="music-sub"></p><div id="song-list" tabindex="0" role="region" aria-label="Song list"></div></div>
       <div id="movies" class="blk"><h2>Movies</h2><p class="movies-sub" id="movie-sub"></p><div id="movie-list" tabindex="0" role="region" aria-label="Movie list"></div></div>
     </div>
