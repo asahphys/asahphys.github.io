@@ -29,8 +29,7 @@ $("#leadership-list").innerHTML = S.leadership.map((x, i) => {
 }).join("");
 // ---- Projects: same timeline cards as Leadership (no icons) ----
 $("#project-list").innerHTML = S.projects.map((p, i) => {
-  const sub = [p.type, (p.tech || []).join(", ")].filter(Boolean).join(" · ");
-  return `<article class="lead rv" style="--d:${i * 70}ms"><div class="lb"><h3>${esc(p.title)}</h3>${sub ? `<div class="lm">${esc(sub)}</div>` : ""}${p.text ? `<div class="note">${esc(p.text)}</div>` : ""}${p.link ? `<a class="plink" href="${esc(p.link)}" target="_blank" rel="noopener">Repository →</a>` : ""}</div></article>`;
+  return `<article class="lead rv" style="--d:${i * 70}ms"><div class="lb"><h3>${esc(p.title)}</h3>${p.text ? `<div class="note">${esc(p.text)}</div>` : ""}${p.link ? `<a class="plink" href="${esc(p.link)}" target="_blank" rel="noopener">Repository →</a>` : ""}</div></article>`;
 }).join("");
 // ---- Fade-up when cards scroll into view ----
 (() => {
