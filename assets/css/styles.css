@@ -343,3 +343,18 @@ footer{background:var(--soft2);border-top:1px solid var(--line)}
   #home #hero-text{justify-self:stretch}
   #home .ig{justify-self:center}
 }
+
+/* ---------- Round profile photo (like a LinkedIn profile picture, but larger) ----------
+   The face gallery sits in a circle with a white ring and a thin honey outer ring.
+   --face-y moves the crop up/down if a face sits too low or high in the circle (0% = top, 100% = bottom). */
+#gallery.ig{--face-y:78%;--zoom:1.18;background:none;border:0;box-shadow:none;border-radius:0;overflow:visible;max-width:380px;width:100%}
+#gallery .ig-view{aspect-ratio:1/1;border-radius:50%;overflow:hidden;border:6px solid #fff;
+  box-shadow:0 0 0 2px var(--accent),0 18px 44px rgba(31,58,95,.18);background:var(--soft)}
+html[data-theme="dark"] #gallery .ig-view{border-color:var(--card2)}
+#gallery .track{height:100%;border-radius:50%}
+#gallery .track figure{aspect-ratio:auto;height:100%;overflow:hidden}
+#gallery .track img{object-position:50% var(--face-y);transform:scale(var(--zoom));transform-origin:50% var(--face-y)}
+#gallery .dots{padding:16px 0 0}
+#gallery .arr{background:rgba(31,58,95,.4)}
+#gallery .prev{left:16px}#gallery .next{right:16px}
+@media(max-width:860px){#gallery.ig{max-width:300px}}
