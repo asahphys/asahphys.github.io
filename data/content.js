@@ -65,6 +65,7 @@ window.SITE = {
   // Music list (shown below Photos): add or remove lines freely
   musicSubtitle: "Some of the songs I listen to through the years",
   songs: [
+    { title: "Who Says", artist: "Selena Gomez", date: "2011-03-14" },
     { title: "Queen Of Disaster", artist: "Lana Del Rey", date: "2013-05-16" },
     { title: "Birthday", artist: "Katy Perry", date: "2013-10-18" },
     { title: "I Will Never Let You Down", artist: "Rita Ora", date: "2014-03-31" },
