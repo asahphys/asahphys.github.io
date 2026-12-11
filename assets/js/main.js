@@ -315,3 +315,49 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
   addEventListener("themechange", build);
   measure(); build();
 })();
+
+// ---- Opening title sequence: a lightning strike, a flash, then the name. Once per visit; click or any key skips it. ----
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains("reel")) return;
+  if (S.intro_reel === false) { root.classList.remove("reel"); return; }
+  try { sessionStorage.setItem("reel", "1"); } catch (e) {}
+  const W = 1000, H = 1000, rr = Math.random;
+  // midpoint-displacement bolt from the top edge down to where the name sits, with a few side branches
+  const bolt = (x0, y0, x1, y1, rough, depth) => {
+    let pts = [[x0, y0], [x1, y1]];
+    for (let d = 0; d < depth; d++) {
+      const n = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay);
+        n.push([(ax + bx) / 2 + (rr() - .5) * len * rough, (ay + by) / 2 + (rr() - .5) * len * rough * .3], pts[i]);
+      }
+      pts = n;
+    }
+    return pts;
+  };
+  const d = pts => "M" + pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L");
+  const main = bolt(560 + rr() * 80, -20, 500, 470, .55, 6);
+  let paths = `<path class="b0" d="${d(main)}"/>`;
+  [10, 22, 34].forEach((k, j) => { const [sx, sy] = main[k]; const dir = j % 2 ? 1 : -1;
+    paths += `<path class="b1" style="animation-delay:${.04 + j * .03}s" d="${d(bolt(sx, sy, sx + dir * (90 + rr() * 120), sy + 110 + rr() * 120, .6, 4))}"/>`; });
+  const el = document.createElement("div");
+  el.id = "reel"; el.setAttribute("aria-hidden", "true");
+  const letters = [...(S.name || "")].map((c, i) => `<span style="animation-delay:${1.05 + i * .045}s">${esc(c)}</span>`).join("");
+  el.innerHTML = `<div class="reel-half top"></div><div class="reel-half bot"></div>` +
+    `<svg class="reel-bolt" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><filter id="rglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#rglow)">${paths}</g></svg>` +
+    `<i class="reel-flash"></i><div class="reel-title"><p class="reel-name">${letters}</p></div>` +
+    `<button class="reel-skip" type="button">Skip intro</button>`;
+  document.body.appendChild(el);
+  root.classList.remove("reel"); // the reel itself now covers the page
+  let done = false;
+  const finish = () => {
+    if (done) return; done = true;
+    el.classList.add("out");
+    document.querySelector("#home h1")?.classList.add("charged");
+    setTimeout(() => el.remove(), 1000);
+    removeEventListener("keydown", finish);
+  };
+  el.addEventListener("click", finish); addEventListener("keydown", finish);
+  setTimeout(finish, 3300);
+})();
