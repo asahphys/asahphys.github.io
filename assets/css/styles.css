@@ -358,3 +358,11 @@ html[data-theme="dark"] #gallery .ig-view{border-color:var(--card2)}
 #gallery .arr{background:rgba(31,58,95,.4)}
 #gallery .prev{left:16px}#gallery .next{right:16px}
 @media(max-width:860px){#gallery.ig{max-width:300px}}
+
+/* ---------- Profile gallery auto-play: the active dot fills up like the Photos progress bar ---------- */
+#gallery.auto .dots i{position:relative;overflow:hidden}
+#gallery.auto .dots .on{background:var(--line2)}
+#gallery.auto .dots i::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left}
+#gallery.auto .dots i.run::after{animation:gfill var(--g-dur,7s) linear forwards}
+#gallery.auto.paused .dots i.run::after{animation-play-state:paused}
+@keyframes gfill{to{transform:scaleX(1)}}
