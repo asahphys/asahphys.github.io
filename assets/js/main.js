@@ -119,6 +119,24 @@ track.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") retu
 addEventListener("pointermove", e => { if (drag) track.scrollLeft = sl - (e.clientX - sx); });
 addEventListener("pointerup", () => { if (!drag) return; drag = false; track.classList.remove("drag"); go(Math.round(track.scrollLeft / track.clientWidth)); });
 show(0);
+// ---- Auto-play for the round profile gallery (like the Photos slideshow) ----
+// Moves on every S.galleryInterval seconds (default 7). The active dot fills up as a progress bar;
+// it pauses on mouse hover, while the photo is off-screen or the tab is hidden, and restarts after a manual swipe/click.
+(() => {
+  const sec = S.galleryInterval === undefined ? 7 : +S.galleryInterval, gal = $("#gallery");
+  if (!(sec > 0) || G.length < 2) return;
+  gal.style.setProperty("--g-dur", sec + "s"); gal.classList.add("auto");
+  let hover = false, offscreen = false;
+  const sync = () => gal.classList.toggle("paused", hover || offscreen || document.hidden);
+  const restart = () => dots.querySelectorAll("i").forEach((d, k) => { d.classList.remove("run"); if (k === cur) { void d.offsetWidth; d.classList.add("run"); } });
+  dots.addEventListener("animationend", () => go((cur + 1) % G.length));
+  const show0 = show; show = i => { show0(i); restart(); };
+  gal.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { hover = true; sync(); } });
+  gal.addEventListener("pointerleave", () => { hover = false; sync(); });
+  document.addEventListener("visibilitychange", sync);
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { offscreen = !es[0].isIntersecting; sync(); }, { threshold: .25 }).observe(gal);
+  restart(); sync();
+})();
 $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySelectorAll("nav a").forEach(a => a.onclick = () => $("nav").classList.remove("open"));
 // ---- Light / dark mode: button next to the logo, remembers the choice, first visit = light (lavender sky) ----
 (() => {
