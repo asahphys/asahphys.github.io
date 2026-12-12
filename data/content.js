@@ -122,8 +122,12 @@ window.SITE = {
   ],
 
   // Instagram-style photos: put files in assets/img/gallery/ and list them here.
+  // galleryInterval = seconds each profile photo stays before the next one slides in (0 = no auto-play).
+  galleryInterval: 7,
   gallery: [
     { src: "assets/img/gallery/05.jpg" },
-    { src: "assets/img/gallery/02.jpg" }
+    { src: "assets/img/gallery/02.jpg" },
+    { src: "assets/img/gallery/brick-wall.jpg" },
+    { src: "assets/img/gallery/campus-view.jpg" }
   ]
 };
