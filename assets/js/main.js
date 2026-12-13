@@ -138,7 +138,7 @@ show(0);
   restart(); sync();
 })();
 $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySelectorAll("nav a").forEach(a => a.onclick = () => $("nav").classList.remove("open"));
-// ---- Light / dark mode: button next to the logo, remembers the choice, first visit = light (Pacific day) ----
+// ---- Light / dark mode: button next to the logo, remembers the choice, first visit = light (Solar Day) ----
 (() => {
   const root = document.documentElement, btn = $("#theme"), meta = document.querySelector('meta[name="theme-color"]');
   const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
@@ -147,7 +147,7 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     root.dataset.theme = t;
     btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
     btn.setAttribute("aria-pressed", String(t === "dark"));
-    if (meta) meta.setAttribute("content", t === "dark" ? "#0d0e2c" : "#fbf7ef");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#071b26" : "#eef4f1");
     window.dispatchEvent(new Event("themechange"));
   };
   apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || "light"));
@@ -163,352 +163,345 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
       { duration: 800, easing: "cubic-bezier(.65,0,.25,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
   };
 })();
-// ---- California theme: Pacific Coast scenery behind the whole page (look only, content.js is never touched) ----
-// Light mode = a sunny day on the Pacific Coast Highway: bright morning at the top of the page, golden hour by the footer.
-// Dark mode  = Los Angeles after dark: violet dusk at the top, deep night at the bottom (city lights, neon pier, searchlights).
-// Scrolling moves the sun / moon, sails the boats, drives the convertible along the coast road and drives a tiny car
-// along the top bar to the palm at its end. Everything is inline SVG + CSS; motion is transform/opacity only.
+// ---- Theme: Future MBA × clean energy × neural network (look only, content.js is never touched) ----
+// Light mode = "Solar Day": California's golden hills, a wind farm on the ridge, a solar farm and power lines feeding a future city.
+// Dark mode  = "Neural Night": the same grid after dark; the ANN glows like constellations and the city lights up as you scroll.
+// A small live ANN (canvas) runs behind the page: forward passes fire layer by layer, the mouse pointer acts as an input
+// neuron, and scrolling "trains" the network (its strong weights emerge). Scrolling also moves the sun / moon, drives the
+// EV along the road and charges the battery in the top bar. Scenery is inline SVG + CSS; the canvas draws at ~30 fps,
+// sleeps in hidden tabs, and is drawn once (no motion) with reduced motion.
 (() => {
   const root = document.documentElement, sky = document.getElementById("sky");
   document.getElementById("season-cap")?.remove();
-  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let sd = 7;
+  const mm = q => window.matchMedia && matchMedia(q).matches;
+  const calm = mm("(prefers-reduced-motion: reduce)"), fine = mm("(hover: hover) and (pointer: fine)");
+  let sd = 7, scrollP = 0;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const r = Math.random, f = (v, d = 1) => (+v).toFixed(d), rad = a => a * Math.PI / 180;
-  const paint = (v, prop = "fill") => /^(#|url|rgb)/.test(v) ? `${prop}="${v}"` : `class="${v}"`;
+  const paint = (v, prop = "fill") => /^(#|url|rgb|none)/.test(v) ? `${prop}="${v}"` : `class="${v}"`;
   const P = (d, c, x = "") => `<path d="${d}" ${paint(c)}${x}/>`;
   const R = (x, y, w, h, c, x2 = "") => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" ${paint(c)}${x2}/>`;
   const C = (x, y, rr, c, x2 = "") => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rr)}" ${paint(c)}${x2}/>`;
-  const wl = (y, a, p) => { let d = `M-120 ${y}`; for (let x = -120, i = 0; x < 1720; x += p, i++) d += ` q${p / 2} ${i % 2 ? a : -a} ${p} 0`; return d; };
-  const bez = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+  const pt = (cx, cy, rr, a) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
 
-  // ---------- palm trees (scenery, portrait, stamp, coast-road strip all use the same drawing) ----------
-  // one frond: a curved leaf from the crown, with a serrated edge so it reads as palm leaflets
-  const frond = (cx, cy, a, L, d, W) => {
-    const ca = Math.cos(rad(a)), sa = Math.sin(rad(a)), tx = cx + L * ca, ty = cy + L * sa + d;
-    const qx = cx + .55 * L * ca, qy = cy + .55 * L * sa - .22 * L * Math.abs(ca), up = [], dn = [];
-    for (let i = 1; i <= 14; i++) {
-      const t = i / 14, x = bez(cx, qx, tx, t), y = bez(cy, qy, ty, t);
-      const dx = 2 * (1 - t) * (qx - cx) + 2 * t * (tx - qx), dy = 2 * (1 - t) * (qy - cy) + 2 * t * (ty - qy), l = Math.hypot(dx, dy) || 1;
-      const w = W * Math.pow(Math.sin(Math.PI * Math.min(t * 1.08, 1)), .75) * (i % 2 ? 1 : .42);
-      up.push(`${f(x - dy / l * w)} ${f(y + dx / l * w)}`); dn.unshift(`${f(x + dy / l * w * .75)} ${f(y - dx / l * w * .75)}`);
-    }
-    return `M${f(cx)} ${f(cy)}L${up.join("L")}L${dn.join("L")}Z`;
-  };
-  const FR = [[-172, .95, .5], [-146, 1, .42], [-118, .85, .2], [-92, .72, .08], [-64, .86, .2], [-34, 1, .42], [-8, .95, .52], [196, .8, .55], [14, .8, .6]];
-  // x,b = foot of the trunk; h = height; lean = how far the crown sits to the side; k = size of the fronds
-  const palm = (x, b, h, lean, k, c, nuts = true) => {
-    const cx = x + lean, cy = b - h, w0 = 6.5 * k, w1 = 3 * k, mx = x + lean * .15, my = b - h * .55, L = 46 * k;
-    let s = `<g class="palm" style="transform-origin:${f(x)}px ${f(b)}px;animation-delay:${f(-rnd() * 6)}s">`;
-    s += P(`M${f(x - w0)} ${f(b)}Q${f(mx - w0 * .7)} ${f(my)} ${f(cx - w1)} ${f(cy + 3 * k)}L${f(cx + w1)} ${f(cy + 3 * k)}Q${f(mx + w0 * .7)} ${f(my)} ${f(x + w0)} ${f(b)}Z`, c.tr);
-    if (c.ring) for (let i = 1; i < 11; i++) {
-      const t = i / 11, px = bez(x, mx, cx, t), py = bez(b, my, cy, t), ww = (w0 + (w1 - w0) * t) * .85;
-      s += `<path d="M${f(px - ww)} ${f(py)}q${f(ww)} ${f(2.2 * k)} ${f(ww * 2)} 0" ${paint(c.ring, "stroke")} stroke-width="${f(k, 2)}" fill="none"/>`;
-    }
-    s += `<g class="fr" style="transform-origin:${f(cx)}px ${f(cy)}px;animation-delay:${f(-rnd() * 4)}s">`;
-    FR.forEach(([a, l, d], i) => s += P(frond(cx, cy, a + (rnd() - .5) * 12, L * l, L * d, 6.5 * k), i % 2 ? c.l1 : c.l2));
-    if (nuts && c.nut) [[-3, 3], [2.6, 4], [0, 6.2]].forEach(([dx, dy]) => s += C(cx + dx * k, cy + dy * k, 2.5 * k, c.nut));
-    return s + `</g></g>`;
-  };
-  const PALM_D = { tr: "#8b6b4b", ring: "#6c5238", l1: "#2f8c5f", l2: "#1e6b48", nut: "#6e4e2c" };
-  const PALM_N = { tr: "#0b0c22", ring: "", l1: "#0d0f2a", l2: "#08091d", nut: "" };
-
-  // ---------- the coast: one drawing, coloured for day (n = false) or night (n = true) ----------
-  const bridge = n => {
-    const col = n ? "#2d2554" : "#d4492e", dk = n ? "#221c44" : "#a93a24";
-    const main = x => bez(128, 268, 128, (x - 270) / 300), left = x => bez(206, 196, 128, (x - 190) / 80), right = x => bez(128, 196, 206, (x - 570) / 80);
-    let sus = "", s = "";
-    for (let x = 280; x < 562; x += 10) sus += `M${x} ${f(main(x))}V204`;
-    for (let x = 200; x < 268; x += 10) sus += `M${x} ${f(left(x))}V204`;
-    for (let x = 580; x < 646; x += 10) sus += `M${x} ${f(right(x))}V204`;
-    s += `<path d="${sus}" stroke="${col}" stroke-width=".9" opacity=".8"/>`;
-    s += `<path d="M190 206Q232 196 270 128Q420 268 570 128Q608 196 650 206" stroke="${col}" stroke-width="2.4" fill="none"/>`;
-    s += R(184, 202, 472, 5, col) + R(184, 207, 472, 2.4, dk);
-    [270, 570].forEach(x => {
-      s += R(x - 9, 124, 5, 102, col) + R(x + 4, 124, 5, 102, col) + R(x - 10, 120, 20, 5, col);
-      [134, 156, 178, 212].forEach(y => s += R(x - 9, y, 18, 3.4, dk));
-      if (n) s += C(x, 116.5, 2.2, "#ff4d5e", ` class="blink${x > 400 ? " b2" : ""}"`);
-    });
-    if (n) { // string lights on the cables and the deck
-      for (let x = 276; x < 566; x += 11) s += C(x, main(x) - .6, 1.15, "#ffe7b0", (x / 11) % 3 < 1 ? ` class="tw" style="animation-delay:${f(-rnd() * 4)}s"` : "");
-      for (let x = 196; x < 650; x += 15) s += C(x, 204.5, .9, "#ffd27a");
-    }
+  // ---------- the landscape: one drawing, coloured for day (n = false) or night (n = true) ----------
+  const ridge = x => 188 + 13 * Math.sin(x / 92 + .6) + 7 * Math.sin(x / 37 + 2) + Math.max(0, x - 940) * .34; // back hills fall away toward the city
+  const front = x => 243 + 9 * Math.sin(x / 118 + 2.2) + 5 * Math.sin(x / 51);
+  const hill = (fn, x0, x1, base) => { let d = `M${x0} ${base}`; for (let x = x0; x <= x1; x += 10) d += `L${x} ${f(fn(x))}`; return d + `L${x1} ${base}Z`; };
+  const turbine = (x, b, h, k, n) => {
+    const hy = b - h, L = h * .5, col = n ? "#173a4b" : "#f6f9f8", edge = n ? "" : ` stroke="#b6c7ca" stroke-width=".5"`, spd = f(4 + rnd() * 4);
+    let s = P(`M${f(x - 2.3 * k)} ${f(b)}L${f(x - .85 * k)} ${f(hy)}L${f(x + .85 * k)} ${f(hy)}L${f(x + 2.3 * k)} ${f(b)}Z`, col, edge);
+    s += R(x - 1.6 * k, hy - 1.9 * k, 6 * k, 3.8 * k, col, ` rx="${f(1.5 * k)}"` + edge);
+    const bl = `M0 0C${f(1.7 * k)} ${f(-L * .25)} ${f(1.3 * k)} ${f(-L * .75)} 0 ${f(-L)}C${f(-.7 * k)} ${f(-L * .6)} ${f(-1.2 * k)} ${f(-L * .2)} 0 0Z`;
+    s += `<g transform="translate(${f(x)} ${f(hy)})"><g class="rot" style="animation-duration:${spd}s;animation-delay:${f(-rnd() * 8)}s">` +
+      [0, 120, 240].map(a => `<path d="${bl}" transform="rotate(${a})" fill="${col}"${edge}/>`).join("") + `</g>` + C(0, 0, 1.5 * k, n ? "#2a5468" : "#dbe5e5") + `</g>`;
+    if (n) s += C(x + 1.4 * k, hy - 2.6 * k, 1.1, "#ff4d5e", ` class="blink" style="animation-delay:${f(-rnd() * 1.4)}s"`);
     return s;
   };
-  const skyline = n => { // the city across the bay
-    let s = "", x = 862;
-    while (x < 1160) {
-      const w = 14 + rnd() * 20, mid = 1 - Math.abs((x - 1010) / 170), h = 22 + rnd() * 28 + Math.max(0, mid) * 72;
-      s += R(x, 226 - h, w, h, n ? (rnd() > .5 ? "#1d1a47" : "#24205a") : (rnd() > .5 ? "#b4c7d9" : "#c4d4e3"));
-      if (n) {
-        for (let yy = 226 - h + 5; yy < 221; yy += 6) for (let xx = x + 3; xx < x + w - 3; xx += 5)
-          if (rnd() < .42) s += R(xx, yy, 2, 2.6, ["#ffd98a", "#ffe9bf", "#9fe7ff", "#ffb4cf"][Math.floor(rnd() * 4)], rnd() < .22 ? ` class="tw" style="animation-delay:${f(-rnd() * 6)}s"` : "");
-        if (h > 82) s += R(x + w / 2 - .5, 226 - h - 7, 1, 7, "#2a2660") + C(x + w / 2, 226 - h - 7.5, 1.6, "#ff4d5e", ` class="blink"`);
-      } else if (rnd() < .65) for (let yy = 226 - h + 6; yy < 220; yy += 7) s += R(x + 3, yy, w - 6, 1.2, "#e2ebf3", ` opacity=".85"`);
-      x += w + 1 + rnd() * 3;
+  const oak = (x, y, k, c) => R(x - .7 * k, y - 4 * k, 1.4 * k, 4.4 * k, c) + C(x, y - 7.5 * k, 5.4 * k, c) + C(x - 5 * k, y - 5.2 * k, 4 * k, c) + C(x + 5 * k, y - 5.6 * k, 4.3 * k, c);
+  const pylon = (x, b, h, col) => { const t = b - h;
+    return `<path d="M${f(x - 7)} ${f(b)}L${f(x - 1.6)} ${f(t)}L${f(x + 1.6)} ${f(t)}L${f(x + 7)} ${f(b)}M${f(x - 11)} ${f(t + 5)}H${f(x + 11)}M${f(x - 8)} ${f(t + 12)}H${f(x + 8)}M${f(x - 6)} ${f(b - 5)}L${f(x + 4.6)} ${f(t + 14)}M${f(x + 6)} ${f(b - 5)}L${f(x - 4.6)} ${f(t + 14)}" stroke="${col}" stroke-width="1.2" fill="none"/>`; };
+  const wire = (pts, sag) => { let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; d += `Q${f((x0 + x1) / 2)} ${f(Math.max(y0, y1) + sag)} ${f(x1)} ${f(y1)}`; } return d; };
+  const city = n => { // the future city the grid feeds; at night its windows light up as you scroll
+    let s = "", x = 1046, stripes = ""; const win = Array.from({ length: 5 }, () => ["", "", ""]);
+    while (x < 1600) {
+      const w = 16 + rnd() * 22, mid = 1 - Math.abs((x - 1310) / 250), h = 38 + rnd() * 34 + Math.max(0, mid) * 92, top = 250 - h;
+      s += R(x, top, w, h + 4, n ? (rnd() > .5 ? "#0f2d3d" : "#14394c") : (rnd() > .5 ? "#c2d6de" : "#d3e3e8"));
+      if (rnd() < .3) s += P(`M${f(x + 2)} ${f(top)}l4 -4.5h${f(w - 8)}l-4 4.5z`, n ? "#1d5a78" : "#2f6a92"); // rooftop solar
+      else if (rnd() < .35) s += R(x + w / 2 - .5, top - 11, 1, 11, n ? "#1e4a5b" : "#9fb6bf") + (n ? C(x + w / 2, top - 11.5, 1.4, "#ff4d5e", ` class="blink"`) : "");
+      if (n) { for (let yy = top + 5; yy < 246; yy += 6) for (let xx = x + 3; xx < x + w - 3; xx += 5) if (rnd() < .55) win[Math.min(4, Math.floor(rnd() * 5))][Math.floor(rnd() * 3)] += `M${f(xx)} ${f(yy)}h2v2.6h-2z`; }
+      else for (let yy = top + 4; yy < 246; yy += 5) stripes += `M${f(x + 2.5)} ${f(yy)}h${f(w - 5)}v1.1h-${f(w - 5)}z`;
+      x += w + 2 + rnd() * 4;
     }
+    if (n) { const cols = ["#ffe3a3", "#a8f0ff", "#7cf0c1"]; win.forEach((g, b) => g.forEach((d, c) => { if (d) s += `<path class="win" style="--th:${f(b * .2 - .05, 2)}" d="${d}" fill="${cols[c]}"/>`; })); }
+    else s += `<path d="${stripes}" fill="#eef6f8" opacity=".8"/>`;
     return s;
   };
-  const boat = (x, y, k, n, cls) => {
-    let s = `<g class="ship ${cls}" style="transform-box:fill-box;transform-origin:50% 90%">`;
-    s += P(`M${f(x - 18 * k)} ${y}L${f(x + 20 * k)} ${y}L${f(x + 14 * k)} ${f(y + 6 * k)}L${f(x - 13 * k)} ${f(y + 6 * k)}Z`, n ? "#2b2752" : "#ffffff", n ? "" : ` stroke="#8fa6b8" stroke-width=".6"`);
-    s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${f(y - 34 * k)}" stroke="${n ? "#3a3566" : "#5b6470"}" stroke-width="1.2"/>`;
-    s += P(`M${x + 1} ${f(y - 33 * k)}L${x + 1} ${f(y - 3 * k)}L${f(x + 19 * k)} ${f(y - 3 * k)}Z`, n ? "#3a3470" : "#ffffff", n ? "" : ` stroke="#c9d6df" stroke-width=".5"`);
-    s += P(`M${x - 1} ${f(y - 28 * k)}L${x - 1} ${f(y - 3 * k)}L${f(x - 14 * k)} ${f(y - 3 * k)}Z`, n ? "#2f2a5e" : "#ff8a6b");
-    if (n) s += C(x, y - 34 * k, 1.3, "#ffe2a0", ` class="tw"`);
-    return s + `</g>`;
+  const solar = n => { // three rows of tilted panels with a light glint sweeping across them
+    let pv = "", cells = "", legs = "";
+    [[268, 384, 860], [279, 364, 882], [290, 344, 904]].forEach(([y, x0, x1]) => { for (let x = x0; x < x1; x += 27) {
+      pv += `M${x} ${y}L${x + 24} ${y}L${x + 27} ${y - 8}L${x + 3} ${y - 8}Z`; cells += `M${x + 8} ${y}L${x + 11} ${y - 8}M${x + 16} ${y}L${x + 19} ${y - 8}`; legs += `M${x + 12} ${y}V${y + 4}`; } });
+    const id = n ? "pvn" : "pvd";
+    return `<defs><clipPath id="${id}"><path d="${pv}"/></clipPath><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="${n ? "#9ff3ff" : "#ffffff"}" stop-opacity="${n ? .4 : .85}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>` +
+      `<path d="${legs}" stroke="${n ? "#163a4b" : "#7f919c"}" stroke-width="1.2"/>` +
+      `<path d="${pv}" fill="${n ? "#0f2f47" : "#24527a"}" stroke="${n ? "#1f4b63" : "#d6e2e9"}" stroke-width=".6"/><path d="${cells}" stroke="${n ? "#1a4560" : "#5d86a8"}" stroke-width=".4"/>` +
+      `<g clip-path="url(#${id})"><g class="glint"><rect x="300" y="250" width="110" height="50" fill="url(#${id}g)" transform="skewX(-18)"/></g></g>`;
   };
-  const surfer = n => {
-    const sea = n ? "#222f72" : "#2aa6cc", lip = n ? "#8fb0ff" : "#ffffff", fig = n ? "#07081a" : "#1d2b3a";
-    let s = P("M926 272Q972 270 1000 254Q1028 236 1058 235Q1086 236 1094 251Q1084 244 1073 247Q1062 252 1069 262Q1082 271 1114 272Z", sea);
-    s += `<path d="M1000 254Q1028 236 1058 235Q1086 236 1094 251Q1084 244 1073 247" stroke="${lip}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".9"/>`;
-    s += `<path d="M1040 262Q1054 258 1066 262" stroke="${lip}" stroke-width="1.2" fill="none" opacity=".5"/>`;
-    s += `<g class="surf" style="transform-box:fill-box;transform-origin:50% 100%">`;
-    s += `<ellipse cx="1027" cy="251" rx="15" ry="2.6" fill="${n ? "#ff5c8a" : "#ff6b4a"}" transform="rotate(-14 1027 251)"/>`;
-    s += `<path d="M1021 250L1025 241L1031 248M1025 241L1028 231" stroke="${fig}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    s += `<path d="M1028 234L1019 230M1028 234L1037 231" stroke="${fig}" stroke-width="2" stroke-linecap="round"/>` + C(1029.5, 227.5, 3, fig);
-    return s + `</g>`;
-  };
-  const pier = n => {
-    const wood = n ? "#1b1940" : "#8a6a4a", dk = n ? "#120f2c" : "#6b5038", rail = n ? "#2c2860" : "#d8c6ab";
+  const storage = n => { // battery storage next to the solar farm
     let s = "";
-    for (let x = 1168; x < 1600; x += 22) s += R(x, 236, 3.4, 48, dk);
-    s += R(1156, 230, 444, 6, wood);
-    let rl = "M1156 224H1600";
-    for (let x = 1160; x < 1600; x += 12) rl += `M${x} 224V230`;
-    s += `<path d="${rl}" stroke="${rail}" stroke-width="1"/>`;
-    if (n) for (let x = 1170; x < 1600; x += 24) s += C(x, 223, 1.2, "#ffd98a");
-    // arcade with a striped awning
-    s += R(1430, 204, 80, 26, n ? "#1d1a44" : "#f7efe2") + P("M1424 205L1516 205L1510 196L1430 196Z", n ? "#2c2760" : "#ff6b4a");
-    for (let x = 1434; x < 1508; x += 12) s += R(x, 196, 6, 9, n ? "#3fe0d0" : "#ffffff", n ? ` opacity=".55"` : "");
-    s += R(1440, 212, 16, 10, n ? "#ffcf7a" : "#9fd6ea") + R(1464, 212, 16, 10, n ? "#ff8fb0" : "#9fd6ea") + R(1490, 211, 12, 19, n ? "#ffcf7a" : "#c98e5e");
-    // Ferris wheel
-    const cx = 1290, cy = 166, rr = 54;
-    s += `<path d="M${cx} ${cy}L${cx - 26} 230M${cx} ${cy}L${cx + 26} 230" stroke="${n ? "#2c2862" : "#c8b9a4"}" stroke-width="3.4"/>`;
-    let w = `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="${n ? "#ff5c8a" : "#ef5a3c"}" stroke-width="${n ? 1.6 : 2.6}"/><circle cx="${cx}" cy="${cy}" r="${rr - 9}" fill="none" stroke="${n ? "#3fe0d0" : "#f6a92b"}" stroke-width="1.2" opacity=".85"/>`;
-    for (let i = 0; i < 16; i++) {
-      const a = rad(i * 22.5), x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a);
-      w += `<line x1="${cx}" y1="${cy}" x2="${f(x)}" y2="${f(y)}" stroke="${n ? "#b892ff" : "#c8b9a4"}" stroke-width=".8" opacity="${n ? .5 : .9}"/>`;
-      w += n ? C(x, y, 2.4, "#ff5c8a", ` class="bulb" style="animation-delay:${f(-i * .15, 2)}s"`) : C(x, y, 3.6, ["#14a3b8", "#f6a92b", "#ff6b4a", "#ffffff"][i % 4], ` stroke="#8a6a4a" stroke-width=".4"`);
-    }
-    s += `<g class="fw" style="transform-origin:${cx}px ${cy}px">${w}</g>` + C(cx, cy, 4, n ? "#ffd36b" : "#f6a92b");
+    [924, 952, 980].forEach((x, i) => {
+      s += R(x, 274, 24, 16, n ? "#12303f" : "#f4f7f6", n ? ` rx="1.5"` : ` rx="1.5" stroke="#aebfc4" stroke-width=".6"`);
+      for (let j = 0; j < 4; j++) s += R(x + 3 + j * 5, 279, 3, 6, n ? "#3ee0a1" : "#0e9f6e", ` rx=".6" opacity="${j < 3 - (i % 2) ? .95 : .25}"${n && j === 2 ? ` class="blink" style="animation-delay:${f(-i * .4)}s"` : ""}`);
+    });
     return s;
   };
-  const lifeguard = n => {
-    const leg = n ? "#15132f" : "#f4efe6";
-    let s = `<path d="M884 287L890 256M914 287L908 256M887 272H911M918 252L940 287" stroke="${leg}" stroke-width="2.4"/>`;
-    s += R(880, 238, 38, 20, n ? "#1d1a44" : "#7fd3ea") + P("M876 239L899 228L922 239Z", n ? "#262058" : "#ff6b4a");
-    s += R(886, 243, 26, 8, n ? "#ffcf7a" : "#e9f7fc", n ? ` class="tw"` : "");
-    if (!n) s += `<path d="M899 228V213" stroke="#6b5038" stroke-width="1.2"/>` + P("M899.5 213L911 216L899.5 219Z", "#ff6b4a", ` class="flag"`);
-    return s;
-  };
-  const COAST = n => {
+  const LAND = n => {
     sd = n ? 9 : 5;
-    let s = `<defs><linearGradient id="sea-${n ? "n" : "d"}" x1="0" y1="0" x2="0" y2="1">` + (n
-      ? `<stop offset="0" stop-color="#2a2867"/><stop offset="1" stop-color="#0b0f31"/>`
-      : `<stop offset="0" stop-color="#55c3e0"/><stop offset="1" stop-color="#1c80b5"/>`) + `</linearGradient></defs>`;
-    // far coastal mountains, hazy
-    s += P("M0 226V164Q110 128 240 156Q330 174 430 148Q540 118 660 158Q780 140 900 156Q1020 124 1150 148Q1270 170 1380 138Q1490 116 1600 146V226Z", n ? "#1c1944" : "#aac6de");
-    s += skyline(n);
-    // headland on the left, a hill with little houses on the far side of the bridge
-    s += P("M0 226V172Q46 150 104 158Q160 166 196 206L210 226Z", n ? "#17143a" : "#d8b77e") + P("M0 226V194Q70 178 130 192Q176 204 210 226Z", n ? "#120f30" : "#c7a26a");
-    s += P("M636 226Q660 202 712 196Q780 190 846 212L860 226Z", n ? "#17143a" : "#d2b37b");
-    for (let i = 0; i < 9; i++) {
-      const x = 672 + i * 17 + rnd() * 6, h = 6 + rnd() * 9;
-      s += R(x, 207 - h, 10, h + 6, n ? "#211d4c" : (i % 3 ? "#fbf6ec" : "#ffe1c9"));
-      if (n) s += R(x + 3, 209 - h, 3, 3, "#ffd98a", rnd() < .4 ? ` class="tw"` : "");
-      else s += R(x - 1, 205 - h, 12, 2.2, "#d9644a");
-    }
-    // the Pacific
-    s += R(0, 226, 1600, 94, `url(#sea-${n ? "n" : "d"})`) + `<path d="M0 226H1600" stroke="${n ? "#ff8fb0" : "#f2fbff"}" stroke-width="1.2" opacity="${n ? .35 : .8}"/>`;
-    if (n) { // reflections of the city and the neon pier
-      for (let i = 0; i < 14; i++) { const x = 880 + rnd() * 260, y = 232 + rnd() * 36, w = 10 + rnd() * 26; s += R(x, y, w, 1.4, ["#ffd98a", "#9fe7ff", "#ffb4cf"][i % 3], ` class="shimmer" opacity=".6" style="transform-box:fill-box;transform-origin:center;animation-delay:${f(-rnd() * 2.6)}s"`); }
-      for (let i = 0; i < 8; i++) { const w = 12 + rnd() * 30; s += R(1290 - w / 2 + (rnd() - .5) * 40, 238 + i * 5, w, 1.4, i % 2 ? "#ff5c8a" : "#3fe0d0", ` class="shimmer" opacity=".6" style="transform-box:fill-box;transform-origin:center;animation-delay:${f(-rnd() * 2.6)}s"`); }
-    } else for (let i = 0; i < 16; i++) s += R(rnd() * 1560, 232 + rnd() * 40, 6 + rnd() * 16, 1.4, "#ffffff", ` class="shimmer" style="transform-box:fill-box;transform-origin:center;animation-delay:${f(-rnd() * 2.6)}s"`);
-    s += bridge(n);
-    s += `<path class="wv" d="${wl(244, 3, 60)}" stroke="${n ? "#9fb3ff" : "#ffffff"}" stroke-opacity="${n ? .16 : .5}" stroke-width="1.5" fill="none"/><path class="wv wv2" d="${wl(262, 4, 84)}" stroke="${n ? "#9fb3ff" : "#ffffff"}" stroke-opacity="${n ? .12 : .38}" stroke-width="1.5" fill="none"/>`;
-    s += `<g class="ship-go">${boat(700, 238, 1, n, "")}${boat(782, 246, .78, n, "s2")}</g>`;
-    s += surfer(n) + pier(n);
-    // beach, lifeguard tower, the coast road
-    s += P("M0 320V282Q260 272 560 280Q900 290 1220 278Q1420 272 1600 280V320Z", n ? "#1a1738" : "#f2dcae") + `<path d="M0 282Q260 272 560 280Q900 290 1220 278Q1420 272 1600 280" stroke="${n ? "#2a2556" : "#fff6dc"}" stroke-width="2" fill="none"/>`;
-    s += lifeguard(n);
-    if (!n) s += `<line x1="562" y1="292" x2="568" y2="252" stroke="#6b5038" stroke-width="2"/>` + P("M536 260Q564 232 596 252Z", "#ff6b4a") + P("M555 255L565 240L575 252Z", "#ffffff") +
-      R(578, 288, 30, 5, "#14a3b8", ` rx="1"`) + `<ellipse cx="636" cy="276" rx="3.4" ry="16" fill="#f6a92b" transform="rotate(12 636 276)"/><path d="M633 262L639 290" stroke="#ffffff" stroke-width="1" transform="rotate(12 636 276)"/>`;
-    s += R(0, 298, 1600, 22, n ? "#11122b" : "#4b515d") + R(0, 296, 1600, 2.5, n ? "#2a2656" : "#ece4d2");
-    s += `<path d="M0 309H1600" stroke="${n ? "#4a4680" : "#fff2c2"}" stroke-width="1.8" stroke-dasharray="18 16" opacity="${n ? .6 : .9}"/>`;
-    if (n) s += `<path class="trail" d="M0 304H1600" stroke="#ff3b5c" stroke-width="1.6" stroke-dasharray="46 194" stroke-linecap="round" opacity=".85"/><path class="trail t2" d="M0 314H1600" stroke="#fff1c8" stroke-width="1.6" stroke-dasharray="30 210" stroke-linecap="round" opacity=".8"/>`;
-    // palms along the road
-    const pc = n ? PALM_N : PALM_D;
-    s += palm(1198, 297, 128, -10, .8, pc) + palm(760, 297, 104, 8, .7, pc);
-    s += palm(98, 297, 150, -16, .95, pc) + palm(34, 297, 204, 24, 1.15, pc);
-    s += palm(1482, 297, 178, -22, 1.05, pc) + palm(1552, 297, 216, 16, 1.2, pc);
+    let s = P("M0 240V172Q120 142 250 162Q360 178 470 152Q590 126 700 158Q820 142 940 152Q1060 122 1180 148Q1300 170 1420 140Q1520 122 1600 142V240Z", n ? "#0d2636" : "#bcd3d9");
+    s += city(n);
+    s += P(hill(ridge, 0, 1130, 262), n ? "#0c2533" : "#e3c47e");
+    [[52, 1], [128, .86], [206, .95], [292, .8], [384, .92], [470, .78], [560, .9], [648, .82], [742, .95], [836, .8], [920, .72]].forEach(([x, k]) => s += turbine(x, ridge(x) + 3, 46 * k, k, n));
+    s += P(hill(front, 0, 1600, 300), n ? "#091d29" : "#d3ad62");
+    s += turbine(26, front(26) + 3, 96, 1.55, n) + turbine(250, front(250) + 3, 74, 1.25, n);
+    const oc = n ? "#06151e" : "#7d8a43", oc2 = n ? "#081b26" : "#6a7838";
+    for (let i = 0; i < 16; i++) { const x = 60 + i * 64 + rnd() * 40; if (x > 330 && x < 910) continue; s += oak(x, front(x) + 4, .8 + rnd() * .5, i % 2 ? oc : oc2); }
+    // the transmission line that carries the energy into the city
+    const pyl = [150, 420, 690, 1000].map(x => [x, front(x) + 2]), pc = n ? "#1f4a5b" : "#7c8f96";
+    pyl.forEach(([x, b]) => s += pylon(x, b, 52, pc));
+    const top = [[-20, 205], ...pyl.map(([x, b]) => [x, b - 47]), [1092, 228]], low = [[-20, 213], ...pyl.map(([x, b]) => [x, b - 40]), [1092, 236]];
+    const w1 = wire(top, 9), w2 = wire(low, 8);
+    s += `<path d="${w1}" stroke="${pc}" stroke-width=".8" fill="none"/><path d="${w2}" stroke="${pc}" stroke-width=".8" fill="none"/>`;
+    if (n) s += `<path class="flow" d="${w1}" stroke="#3ee0a1" stroke-width="5" stroke-opacity=".22" stroke-dasharray="14 106"/><path class="flow f2" d="${w2}" stroke="#4fd0f5" stroke-width="5" stroke-opacity=".2" stroke-dasharray="14 106"/>`;
+    s += `<path class="flow" d="${w1}" stroke="${n ? "#b9ffe4" : "#0e9f6e"}" stroke-width="1.8" stroke-dasharray="14 106"/><path class="flow f2" d="${w2}" stroke="${n ? "#c9f4ff" : "#1590b5"}" stroke-width="1.6" stroke-dasharray="14 106"/>`;
+    s += solar(n) + storage(n);
+    // the road
+    s += R(0, 296, 1600, 24, n ? "#06141c" : "#46535a") + R(0, 294.5, 1600, 2, n ? "#173a4b" : "#efe6cf");
+    s += `<path d="M0 309H1600" stroke="${n ? "#2f6f6a" : "#f6e6b4"}" stroke-width="1.6" stroke-dasharray="18 16" opacity="${n ? .7 : .9}"/>`;
+    if (n) s += `<path class="trail" d="M0 304H1600" stroke="#ff4d6a" stroke-width="1.5" stroke-dasharray="44 196" stroke-linecap="round" opacity=".8"/><path class="trail t2" d="M0 314H1600" stroke="#c9fff0" stroke-width="1.5" stroke-dasharray="30 210" stroke-linecap="round" opacity=".75"/>`;
     return s;
   };
 
-  // the convertible on the coast road (surfboard in the back). Night: headlights on.
-  const CAR = n => {
-    const body = n ? "#1f7f88" : "#27b3a7", dk = n ? "#145a60" : "#1b847b", chr = n ? "#a3abc4" : "#eef3f6", ln = "#1b1f2a", fig = n ? "#0e1030" : "#22313d";
-    let s = `<svg viewBox="0 0 160 66" aria-hidden="true">`;
-    if (n) s += `<defs><linearGradient id="hb" x1="0" x2="1"><stop offset="0" stop-color="#fff4c4" stop-opacity=".7"/><stop offset="1" stop-color="#fff4c4" stop-opacity="0"/></linearGradient></defs>` + P("M154 39L270 20L270 64Z", "url(#hb)") + C(10, 41, 10, "#ff3b4f", ` opacity=".3"`);
-    s += `<ellipse cx="80" cy="65" rx="70" ry="2.4" fill="rgba(0,0,0,.2)"/>`;
-    s += `<g transform="rotate(-24 42 22)"><ellipse cx="42" cy="22" rx="30" ry="5.2" fill="${n ? "#f2e9ff" : "#ffffff"}" stroke="${n ? "#b892ff" : "#b8c7d2"}" stroke-width=".8"/><path d="M15 22H69" stroke="${n ? "#ff5c8a" : "#ff6b4a"}" stroke-width="1.6"/></g>`;
-    s += R(66, 22, 6, 12, dk, ` rx="2"`);                                              // seat back
-    s += `<path class="hair" d="M80 13Q72 11 66 15Q72 14 78 17Z" fill="${fig}"/>`;   // hair in the wind
-    s += P("M78 34Q77 24 84 22Q91 22 91 30L91 34Z", fig) + C(84, 16, 5.4, fig);       // driver
-    s += `<path d="M88 26L98 27" stroke="${fig}" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="99" cy="27" rx="1.6" ry="4" fill="${ln}" transform="rotate(-20 99 27)"/>`;
-    s += P("M12 44Q10 36 22 34L60 32Q64 31 70 31L104 31Q112 31 118 34L146 36Q156 38 156 46L155 51Q154 55 148 55L134 55A12 12 0 0 0 110 55L52 55A12 12 0 0 0 28 55L16 55Q11 54 11 49Z", body);
-    s += P("M104 31L111 15L114 16L109 31Z", n ? "#3a4a8a" : "#bfe9f5", ` stroke="${chr}" stroke-width=".8" opacity=".9"`);
-    s += R(18, 41, 130, 2.4, chr, ` rx="1" opacity=".9"`) + `<path d="M76 34V53" stroke="${dk}" stroke-width="1.1"/>` + R(80, 37, 7, 1.6, chr, ` rx=".8"`);
-    s += C(152, 41, 2.4, "#fff7d0") + R(11, 38, 4, 5, "#e5484d", ` rx="1"`) + R(150, 47, 8, 3, chr, ` rx="1.4"`) + R(6, 47, 8, 3, chr, ` rx="1.4"`);
-    [40, 122].forEach(x => s += `<g class="wh"><circle cx="${x}" cy="55" r="10.5" fill="${ln}"/><circle cx="${x}" cy="55" r="5.6" fill="${chr}"/><path d="M${x - 5.6} 55H${x + 5.6}M${x} 49.4V60.6M${x - 4} 51L${x + 4} 59M${x + 4} 51L${x - 4} 59" stroke="${ln}" stroke-width="1.1"/></g>`);
+  // the EV on the road (headlight beam at night); wheels turn with the scroll
+  const EV = n => {
+    const body = n ? "#123543" : "#f5f8f8", edge = n ? "#2a6577" : "#9fb2b7", glass = n ? "#07151c" : "#2a4652", rim = n ? "#8fb3bd" : "#d9e2e4", acc = n ? "#3ee0a1" : "#0e9f6e";
+    let s = `<svg viewBox="0 0 160 62" aria-hidden="true">`;
+    if (n) s += `<defs><linearGradient id="hl" x1="0" x2="1"><stop offset="0" stop-color="#e6fff7" stop-opacity=".55"/><stop offset="1" stop-color="#e6fff7" stop-opacity="0"/></linearGradient></defs>` + P("M154 35L280 18L280 60Z", "url(#hl)") + `<ellipse cx="80" cy="58" rx="64" ry="3" fill="#3ee0a1" opacity=".28"/>`;
+    s += `<ellipse cx="80" cy="60" rx="68" ry="2.2" fill="rgba(0,0,0,.22)"/>`;
+    s += P("M8 42Q8 33 20 31L50 28Q64 15 90 14L104 14Q124 15 138 27L150 30Q157 32 157 40L156 46Q155 49 151 49L135 49A13 13 0 0 0 109 49L53 49A13 13 0 0 0 27 49L12 49Q8 49 8 45Z", body, ` stroke="${edge}" stroke-width=".8"`);
+    s += P("M56 28Q68 18 90 17.5L103 17.5Q119 18.5 130 27Z", glass) + `<path d="M92 17.5V28" stroke="${body}" stroke-width="2"/>`;
+    s += `<path d="M14 39H152" stroke="${acc}" stroke-width="1.6" stroke-linecap="round"/>`;
+    s += R(147, 33, 9, 2.2, n ? "#dffcff" : "#bfe6ef", ` rx="1.1"`) + R(7, 34, 5, 2.4, "#ff4d5e", ` rx="1.2"`);
+    s += C(24, 34, 1.6, acc, ` class="port"`);
+    [40, 122].forEach(x => s += `<g class="wh"><circle cx="${x}" cy="49" r="10.5" fill="#141a1f"/><circle cx="${x}" cy="49" r="6.8" fill="${rim}"/><path d="M${x} 42.6L${x + 2} 49L${x} 55.4L${x - 2} 49ZM${x - 6.4} 49L${x} 47L${x + 6.4} 49L${x} 51Z" fill="${n ? "#4a6d78" : "#9aabb0"}"/><circle cx="${x}" cy="49" r="1.8" fill="${acc}"/></g>`);
     return s + `</svg>`;
   };
-  // a jet: contrail by day, blinking navigation lights by night
-  const JET = n => `<svg viewBox="0 0 64 20" aria-hidden="true">` + (n
-    ? P("M6 10.5L50 9L60 10.5L50 12Z", "#2a2856") + C(8, 10.5, 1.6, "#ff4d5e", ` class="blink"`) + C(56, 10.5, 1.6, "#5dffb0", ` class="blink b2"`) + C(32, 9.8, 1.2, "#ffffff", ` class="blink"`)
-    : `<defs><linearGradient id="ct" x1="1" x2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>` +
-      `<rect x="-260" y="9.4" width="266" height="2.2" rx="1.1" fill="url(#ct)"/><rect x="-230" y="12.8" width="236" height="1.6" rx=".8" fill="url(#ct)" opacity=".7"/>` +
-      P("M28 9.5L21 1.5L26 1.5L38 9.5Z", "#d6e0e9") + P("M6 11Q6 8 12 8L50 8Q60 8 63 11Q60 14 50 14L12 14Q6 14 6 11Z", "#f6f9fb", ` stroke="#9fb3c4" stroke-width=".6"`) +
-      P("M28 12.5L21 19L26 19L38 12.5Z", "#c9d5df") + P("M7 9L3 2.5L8 2.5L14 9Z", "#ff6b4a") + `<path d="M48 10.2H57" stroke="#8fb5cc" stroke-width="1.4" stroke-linecap="round"/>`) + `</svg>`;
-  const GULLS = `<svg viewBox="0 0 120 40" aria-hidden="true"><g fill="none" stroke="#3d5470" stroke-width="1.8" stroke-linecap="round">` +
-    `<path class="gull" d="M0 10Q6 2 12 10Q18 2 24 10"/><path class="gull" d="M40 22Q45 15 50 22Q55 15 60 22"/><path class="gull" d="M78 6Q82 0 86 6Q90 0 94 6"/></g></svg>`;
-  const stars = n => Array.from({ length: n }, () => `${f(r() * 100, 2)}vw ${f(r() * 60, 2)}vh 0 ${f(r() * .9, 1)}px rgba(255,${f(225 + r() * 30, 0)},${f(235 + r() * 20, 0)},${f(.5 + r() * .5, 2)})`).join(",");
-  const cloud = () => `<i class="cloud" style="--y:${f(4 + r() * 28)}vh;--w:${f(240 + r() * 300, 0)}px;--t:${f(140 + r() * 110, 0)}s;--dl:${f(-r() * 250, 0)}s;--o:${f(.6 + r() * .35, 2)}"></i>`;
+  const stars = k => Array.from({ length: k }, () => `${f(r() * 100, 2)}vw ${f(r() * 62, 2)}vh 0 ${f(r() * .9, 1)}px rgba(${f(200 + r() * 55, 0)},255,${f(235 + r() * 20, 0)},${f(.45 + r() * .55, 2)})`).join(",");
+  const cloud = () => `<i class="cloud" style="--y:${f(4 + r() * 26)}vh;--w:${f(240 + r() * 300, 0)}px;--t:${f(150 + r() * 110, 0)}s;--dl:${f(-r() * 250, 0)}s;--o:${f(.55 + r() * .35, 2)}"></i>`;
+
+  // ---------- the live neural network behind the page ----------
+  const nn = (() => {
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d"), cache = document.createElement("canvas"), kx = cache.getContext("2d");
+    cv.className = "nn"; cv.setAttribute("aria-hidden", "true");
+    const PAL = {
+      d: { node: "14,42,51", nodeA: .36, edge: "14,42,51", ea: .05, pos: "14,159,110", neg: "227,155,15", sa: .22, lw: 1, sig: "14,159,110", core: "6,96,66", glow: "14,159,110", ptr: "21,144,181" },
+      n: { node: "214,255,240", nodeA: .5, edge: "150,235,210", ea: .065, pos: "62,224,161", neg: "255,194,77", sa: .4, lw: 1.5, sig: "125,255,204", core: "240,255,250", glow: "62,224,161", ptr: "79,208,245" }
+    };
+    let W = 0, H = 0, VH = 0, Y0 = 0, dpr = 1, layers = [], nodes = [], edges = [], sig = [], pal = PAL.d, night = false, trained = -1, last = 0, next = 0, ptr = null, on = false;
+    const layout = () => {
+      // the canvas only covers the band where the network lives (less to redraw each frame)
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; VH = innerHeight; Y0 = Math.round(VH * .1); H = Math.round(VH * .56);
+      cv.style.top = Y0 + "px"; cv.style.height = H + "px";
+      [cv, cache].forEach(c => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
+      sd = 77;
+      const counts = W < 640 ? [4, 6, 6, 3] : W < 1100 ? [5, 7, 8, 6, 4] : [5, 7, 9, 9, 7, 4], L = counts.length, top = VH * .14 - Y0, bot = VH * .6 - Y0;
+      layers = counts.map((c, li) => {
+        const x = W * (.05 + .9 * li / (L - 1)) + (rnd() - .5) * W * .03, gap = (bot - top) / c;
+        return Array.from({ length: c }, (_, j) => ({ x: x + (rnd() - .5) * W * .014, y: top + gap * (j + .5) + (rnd() - .5) * gap * .5, r: 1.8 + rnd() * 1.5, a: 0, ph: rnd() * 6.3, cool: 0, out: [] }));
+      });
+      nodes = layers.flat(); edges = [];
+      layers.forEach((ly, li) => li < L - 1 && ly.forEach(a => layers[li + 1].forEach(b => { const e = { a, b, w: rnd() * 2 - 1 }; edges.push(e); a.out.push(e); })));
+      sig = []; trained = -1;
+    };
+    // all the connections are drawn once into a cache; the "learned" (strong) weights grow in as you scroll
+    const paintEdges = t => {
+      kx.setTransform(dpr, 0, 0, dpr, 0, 0); kx.clearRect(0, 0, W, H); kx.lineCap = "round";
+      kx.beginPath(); edges.forEach(e => { kx.moveTo(e.a.x, e.a.y); kx.lineTo(e.b.x, e.b.y); });
+      kx.strokeStyle = `rgba(${pal.edge},${pal.ea})`; kx.lineWidth = .7; kx.stroke();
+      edges.forEach(e => {
+        const s = Math.max(0, (Math.abs(e.w) - .55) / .45), a = t * s * pal.sa; if (a < .012) return;
+        kx.beginPath(); kx.moveTo(e.a.x, e.a.y); kx.lineTo(e.b.x, e.b.y);
+        kx.strokeStyle = `rgba(${e.w > 0 ? pal.pos : pal.neg},${f(a, 3)})`; kx.lineWidth = .5 + pal.lw * s * t; kx.stroke();
+      });
+    };
+    // a neuron fires: it lights up and sends signals along its strongest outgoing weights
+    const fire = (nd, g) => {
+      nd.a = 1; if (g.seen.has(nd)) return; g.seen.add(nd);
+      if (!nd.out.length || g.n >= g.max) return;
+      nd.out.slice().sort((p, q) => q.w - p.w).slice(0, Math.random() < .4 ? 3 : 2).forEach(e => { if (g.n++ < g.max) sig.push({ e, g, t: 0, d: .55 + Math.random() * .35 }); });
+    };
+    const wave = all => { const g = { n: 0, max: all ? 72 : 26, seen: new Set() }, L0 = layers[0];
+      (all ? L0 : [L0[Math.floor(r() * L0.length)], L0[Math.floor(r() * L0.length)]]).forEach(nd => fire(nd, g)); };
+    const dot = (x, y, rr, col) => { cx.fillStyle = col; cx.beginPath(); cx.arc(x, y, rr, 0, 6.2832); cx.fill(); };
+    const draw = (now, dt) => {
+      const t = .2 + .8 * scrollP;
+      if (Math.abs(t - trained) > .02) { trained = t; paintEdges(t); }
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(cache, 0, 0);
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.lineCap = "round";
+      if (ptr) { // the visitor's pointer is one more input neuron
+        nodes.map(nd => [nd, Math.hypot(nd.x - ptr.x, nd.y - ptr.y)]).filter(q => q[1] < 220).sort((p, q) => p[1] - q[1]).slice(0, 4).forEach(([nd, d]) => {
+          const k = 1 - d / 220; cx.strokeStyle = `rgba(${pal.ptr},${f(k * .45, 3)})`; cx.lineWidth = .6 + k;
+          cx.beginPath(); cx.moveTo(ptr.x, ptr.y); cx.lineTo(nd.x, nd.y); cx.stroke(); nd.a = Math.max(nd.a, k * .6);
+          if (d < 46 && now > nd.cool) { nd.cool = now + 1600; fire(nd, { n: 0, max: 14, seen: new Set() }); }
+        });
+        dot(ptr.x, ptr.y, 2.4, `rgba(${pal.ptr},.55)`);
+      }
+      for (let i = sig.length - 1; i >= 0; i--) {
+        const s = sig[i]; s.t += dt / s.d;
+        if (s.t >= 1) { sig.splice(i, 1); fire(s.e.b, s.g); continue; }
+        const e = s.e, k = s.t < .5 ? 2 * s.t * s.t : 1 - Math.pow(-2 * s.t + 2, 2) / 2, k0 = Math.max(0, k - .14);
+        const x = e.a.x + (e.b.x - e.a.x) * k, y = e.a.y + (e.b.y - e.a.y) * k;
+        cx.strokeStyle = `rgba(${pal.sig},.55)`; cx.lineWidth = 1.6;
+        cx.beginPath(); cx.moveTo(e.a.x + (e.b.x - e.a.x) * k0, e.a.y + (e.b.y - e.a.y) * k0); cx.lineTo(x, y); cx.stroke();
+        dot(x, y, 6, `rgba(${pal.glow},.16)`); dot(x, y, 1.9, `rgba(${pal.core},.95)`);
+      }
+      const tw = now / 1000;
+      nodes.forEach(nd => {
+        nd.a = Math.max(0, nd.a - dt * 1.3);
+        dot(nd.x, nd.y, nd.r, `rgba(${pal.node},${f(night ? pal.nodeA + .25 * Math.sin(tw * 1.3 + nd.ph) : pal.nodeA, 3)})`);
+        if (nd.a > .02) { dot(nd.x, nd.y, nd.r + 4 + nd.a * 9, `rgba(${pal.glow},${f(nd.a * .22, 3)})`); dot(nd.x, nd.y, nd.r + .9, `rgba(${pal.sig},${f(nd.a, 3)})`); }
+      });
+    };
+    const loop = now => {
+      requestAnimationFrame(loop);
+      if (now - last < 32) return;            // ~30 fps is plenty for a background
+      const dt = Math.min(.08, (now - last) / 1000); last = now;
+      if (now > next) { wave(false); next = now + 1500 + r() * 1700; }
+      draw(now, dt);
+    };
+    const theme = n => { night = n; pal = n ? PAL.n : PAL.d; if (!W) layout(); trained = -1; draw(performance.now(), 0); };
+    const start = () => {
+      if (on) return; on = true;
+      if (calm) return draw(0, 0);
+      last = performance.now(); next = last + 2600;
+      setTimeout(() => wave(true), 260);   // the first forward pass sweeps the screen while "Welcome" powers up
+      requestAnimationFrame(loop);
+      if (fine) {
+        addEventListener("pointermove", e => { if (e.pointerType === "mouse") ptr = { x: e.clientX, y: e.clientY - Y0 }; }, { passive: true });
+        addEventListener("mouseout", e => { if (!e.relatedTarget) ptr = null; });
+        addEventListener("blur", () => ptr = null);
+      }
+    };
+    let rt = 0;
+    addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+      if (innerWidth === W && Math.abs(innerHeight - VH) < 140) return;   // ignore the mobile address bar
+      layout(); draw(performance.now(), 0);
+    }, 160); });
+    return { cv, theme, start };
+  })();
 
   const build = () => {
     if (!sky) return;
     const n = root.dataset.theme === "dark";
     sky.dataset.mode = n ? "night" : "day";
     sky.innerHTML = n
-      ? `<i class="sk-a" style="background:linear-gradient(180deg,#120f3e 0%,#36195a 30%,#7c2a68 48%,#d24f6c 60%,#ff9568 70%,#ffc08a 78%)"></i><i class="sk-b" style="background:linear-gradient(180deg,#03041a 0%,#090d30 45%,#1a1546 66%,#2c1d4d 80%)"></i>` +
-        `<div class="stars-box"><i class="stars" style="box-shadow:${stars(70)}"></i><i class="stars s2" style="box-shadow:${stars(50)}"></i><i class="stars s3" style="box-shadow:${stars(36)}"></i></div>` +
-        `<i class="moon"></i>` + cloud() + cloud() +
-        `<i class="shoot" style="--sy:10vh"></i><i class="shoot" style="--sy:24vh;--dl:-6s"></i>` +
-        `<i class="spot-l" style="left:58vw"></i><i class="spot-l l2" style="left:66vw"></i>` +
-        `<div class="jet">${JET(true)}</div>` +
-        `<svg class="land" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${COAST(true)}</svg>` +
-        `<div class="car">${CAR(true)}</div>`
-      : `<i class="sk-a" style="background:linear-gradient(180deg,#58b4ea 0%,#8fd0f2 38%,#d2eefa 60%,#f3fbfd 76%)"></i><i class="sk-b" style="background:linear-gradient(180deg,#5571c2 0%,#c48aae 26%,#ff9f7c 46%,#ffc47c 60%,#ffe2a4 76%)"></i>` +
-        `<i class="sun"><i class="rays"></i></i>` + cloud() + cloud() + cloud() + cloud() +
-        `<div class="gulls">${GULLS}</div><div class="jet">${JET(false)}</div>` +
-        `<svg class="land" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${COAST(false)}</svg><i class="land-tint"></i>` +
-        `<div class="car">${CAR(false)}</div>`;
+      ? `<i class="sk-a" style="background:linear-gradient(180deg,#04152a 0%,#08233a 38%,#0b3042 60%,#10404d 78%)"></i><i class="sk-b" style="background:linear-gradient(180deg,#020a14 0%,#05172a 45%,#082636 66%,#0b3140 80%)"></i>` +
+        `<i class="grid"></i><div class="stars-box"><i class="stars" style="box-shadow:${stars(80)}"></i><i class="stars s2" style="box-shadow:${stars(55)}"></i><i class="stars s3" style="box-shadow:${stars(36)}"></i></div>` +
+        `<i class="moon"></i>` + cloud() + `<i class="shoot" style="--sy:10vh"></i><i class="shoot" style="--sy:26vh;--dl:-7s"></i><i class="sat"></i>` +
+        `<svg class="land" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${LAND(true)}</svg>` +
+        `<div class="car">${EV(true)}</div>`
+      : `<i class="sk-a" style="background:linear-gradient(180deg,#bfe3f5 0%,#dbeff3 36%,#eef6ef 58%,#fbf1d6 78%)"></i><i class="sk-b" style="background:linear-gradient(180deg,#a8cfe7 0%,#e2dfcd 40%,#f9d8a2 62%,#f6c27c 80%)"></i>` +
+        `<i class="grid"></i><i class="sun"><i class="rays"></i></i>` + cloud() + cloud() + cloud() +
+        `<svg class="land" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${LAND(false)}</svg><i class="land-tint"></i>` +
+        `<div class="car">${EV(false)}</div>`;
+    sky.insertBefore(nn.cv, sky.querySelector(".land"));
+    nn.theme(n);
   };
 
-  // ---------- little characters next to the section headings ----------
+  // ---------- little animated icons next to the section headings ----------
   const ICONS = {
-    leadership: `<g class="ray"><path class="sg" d="M24 5.5v3.6M24 39v3.6M5.5 24h3.6M38.9 24h3.6M10.9 10.9l2.5 2.5M34.6 34.6l2.5 2.5M37.1 10.9l-2.5 2.5M13.4 34.6l-2.5 2.5"/></g><path class="g" d="M13 24a11 11 0 0 1 22 0z"/>` +
-      `<g class="hop"><path class="sk" d="M18.5 23v-3.2q0-2 2-2h7q2 0 2 2V23"/><rect class="k" x="7" y="23" width="34" height="19" rx="3.5"/><rect class="c" x="7" y="30" width="34" height="2.6"/><rect class="g" x="21" y="28" width="6" height="7" rx="1.4"/></g>`,
-    projects: `<rect class="k" x="8" y="8" width="32" height="24" rx="2.5"/><rect class="scr" x="10.5" y="10.5" width="27" height="19" rx="1"/>` +
-      `<rect class="c bar" x="14" y="18" width="4.6" height="10.5" rx=".6"/><rect class="g bar b2" x="21.7" y="13.5" width="4.6" height="15" rx=".6"/><rect class="t bar b3" x="29.4" y="20" width="4.6" height="8.5" rx=".6"/>` +
-      `<path class="lid" d="M4 33H44L41 38.5H7Z"/><rect class="k" x="20" y="33" width="8" height="1.8" rx=".9"/>`,
-    photos: `<g class="print"><rect class="ws" x="14" y="33" width="20" height="13" rx="1"/><rect class="scr" x="16.5" y="35" width="15" height="7"/></g>` +
-      `<rect class="ws" x="6" y="12" width="36" height="25" rx="5"/><rect class="c" x="10" y="12.8" width="3" height="10"/><rect class="g" x="13" y="12.8" width="3" height="10"/><rect class="t" x="16" y="12.8" width="3" height="10"/>` +
-      `<circle class="k" cx="28" cy="25" r="8"/><circle class="scr" cx="28" cy="25" r="5"/><circle class="w" cx="26.3" cy="23.2" r="1.4"/><rect class="k" x="34" y="15" width="5.5" height="4" rx="1"/><rect class="k" x="12" y="34" width="24" height="1.6" rx=".8"/>` +
+    leadership: `<g class="hub"><path class="e" d="M24 24L24 7M24 24L40.2 18.7M24 24L34 37.8M24 24L14 37.8M24 24L7.8 18.7"/>` +
+      `<path class="fl" d="M24 7L24 24"/><path class="fl d2" d="M40.2 18.7L24 24"/><path class="fl d3" d="M34 37.8L24 24"/><path class="fl" d="M14 37.8L24 24"/><path class="fl d2" d="M7.8 18.7L24 24"/>` +
+      `<circle class="t" cx="24" cy="7" r="3.4"/><circle class="g" cx="40.2" cy="18.7" r="3.4"/><circle class="c" cx="34" cy="37.8" r="3.4"/><circle class="t" cx="14" cy="37.8" r="3.4"/><circle class="g" cx="7.8" cy="18.7" r="3.4"/></g>` +
+      `<circle class="ping" cx="24" cy="24" r="6.5"/><circle class="k" cx="24" cy="24" r="6.5"/><circle class="c" cx="24" cy="24" r="2.8"/>`,
+    projects: (() => {
+      const L = [[7, [13, 24, 35]], [24, [8.5, 19, 29, 39.5]], [41, [18, 30]]];
+      let e = "", n = "";
+      for (let i = 0; i < 2; i++) L[i][1].forEach(y0 => L[i + 1][1].forEach(y1 => e += `M${L[i][0]} ${y0}L${L[i + 1][0]} ${y1}`));
+      L.forEach(([x, ys], i) => ys.forEach(y => n += `<circle class="k" cx="${x}" cy="${y}" r="3.2"/><circle class="c act a${i + 1}" cx="${x}" cy="${y}" r="3.2"/>`));
+      return `<path class="e" d="${e}"/><path class="fl" d="M7 13L24 19"/><path class="fl d2" d="M7 35L24 29"/><path class="fl d3" d="M24 19L41 18"/><path class="fl" d="M24 29L41 30"/>` + n;
+    })(),
+    photos: `<rect class="ws" x="5" y="14" width="38" height="27" rx="5"/><path class="k" d="M16 14l3-5h10l3 5z"/><circle class="k" cx="24" cy="27" r="10"/>` +
+      `<g class="ap">` + [0, 60, 120, 180, 240, 300].map((a, i) => `<path class="${i % 2 ? "t" : "c"}" d="M24 27L24 19.4L30.6 23.2Z" transform="rotate(${a} 24 27)"/>`).join("") + `</g>` +
+      `<circle class="scr" cx="24" cy="27" r="2.6"/><rect class="g" x="35" y="17.5" width="4.5" height="3" rx="1"/>` +
       `<path class="g flash" d="M42 2l1.2 4.8 4.8 1.2-4.8 1.2-1.2 4.8-1.2-4.8-4.8-1.2 4.8-1.2z"/>`,
-    music: `<rect class="k" x="5" y="13" width="38" height="25" rx="3.5"/><rect class="w" x="9" y="16.5" width="30" height="9" rx="1.5"/><rect class="c" x="9" y="16.5" width="30" height="2.4"/><rect class="g" x="9" y="18.9" width="30" height="1.3"/>` +
-      `<rect class="scr" x="13" y="27" width="22" height="7.4" rx="3.7"/><g class="reel"><circle class="w" cx="18" cy="30.7" r="3"/><path class="rk" d="M18 28.2v5M15.5 30.7h5"/></g><g class="reel"><circle class="w" cx="30" cy="30.7" r="3"/><path class="rk" d="M30 28.2v5M27.5 30.7h5"/></g>` +
-      `<path class="lid" d="M12 38L15 35H33L36 38Z"/>` +
-      `<g class="note"><circle class="c" cx="41" cy="10" r="1.9"/><rect class="c" x="42.1" y="2" width="1.1" height="8"/><path class="c" d="M42.1 2L46 3.3L46 4.8L43.2 3.8Z"/></g><g class="note n2"><circle class="t" cx="6" cy="9" r="1.7"/><rect class="t" x="7" y="2" width="1" height="7"/></g>`,
-    movies: `<rect class="k" x="8" y="21" width="32" height="21" rx="2.5"/><rect class="w" x="12" y="27" width="24" height="2" rx="1"/><rect class="w" x="12" y="32" width="17" height="2" rx="1"/><rect class="c" x="12" y="37" width="10" height="2" rx="1"/>` +
-      `<rect class="k" x="8" y="16.5" width="32" height="5"/><path class="w" d="M13 16.5h4l-3 5h-4zM21 16.5h4l-3 5h-4zM29 16.5h4l-3 5h-4zM37 16.5h3v1.6l-2 3.4h-4z"/>` +
-      `<g class="clap"><rect class="k" x="8" y="10.5" width="32" height="5" rx="1"/><path class="w" d="M13 10.5h4l-3 5h-4zM21 10.5h4l-3 5h-4zM29 10.5h4l-3 5h-4zM37 10.5h3v1.6l-2 3.4h-4z"/></g>` +
-      `<path class="g flash" d="M42 2l1.4 3.2 3.5.3-2.7 2.3.8 3.4-3-1.8-3 1.8.8-3.4-2.7-2.3 3.5-.3z"/>`
+    music: [16, 9, 13, 6, 12, 8, 17].map((y, i) => `<rect class="${["c", "t", "g"][i % 3]} eq" x="${4.2 + i * 6}" y="${y}" width="3.6" height="${38 - y}" rx="1.8" style="animation-duration:${[.9, 1.2, .7, 1.05, .8, 1.3, .95][i]}s;animation-delay:-${f(i * .23, 2)}s"/>`).join("") +
+      `<rect class="k" x="3" y="40" width="42" height="2" rx="1"/>`,
+    movies: `<rect class="k" x="4" y="8" width="40" height="31" rx="3"/>` + [7, 13, 19, 25, 31, 37].map(x => `<rect class="w" x="${x}" y="10" width="3.4" height="2.4" rx=".6"/><rect class="w" x="${x}" y="34.6" width="3.4" height="2.4" rx=".6"/>`).join("") +
+      `<rect class="scr" x="7" y="14.5" width="34" height="18" rx="1.5"/><path class="c play" d="M21 18.6v9.8l8.4-4.9z"/><rect class="g prog" x="4" y="42" width="40" height="2.2" rx="1.1"/>`
   };
   Object.entries(ICONS).forEach(([id, svg]) => {
     const h = document.querySelector(`#${id} > h2`);
     if (h && !h.querySelector(".h-ic")) h.insertAdjacentHTML("afterbegin", `<span class="h-ic" aria-hidden="true"><svg viewBox="0 0 48 48">${svg}</svg></span>`);
   });
 
-  // ---------- palms peeking from behind the round profile photo ----------
+  // ---------- the round profile photo as the cell body of a neuron: dendrites, orbits, signals flowing in ----------
   const gal = document.getElementById("gallery");
-  if (gal && gal.style.display !== "none" && !gal.querySelector(".g-palms")) {
+  if (gal && gal.style.display !== "none" && !gal.querySelector(".g-orbit")) {
     sd = 31;
-    const pc = { tr: "gp-tr", ring: "gp-rg", l1: "gp-lf", l2: "gp-lf2", nut: "gp-tr" };
-    gal.insertAdjacentHTML("afterbegin", `<svg class="g-palms" viewBox="0 0 200 200" aria-hidden="true">${palm(20, 200, 150, 8, .95, pc)}${palm(186, 200, 104, -8, .7, pc)}</svg>`);
+    let s = `<svg class="g-orbit" viewBox="0 0 200 200" aria-hidden="true"><circle class="go-ring2" cx="100" cy="100" r="98"/>`;
+    s += `<g class="go-spin"><circle class="go-ring" cx="100" cy="100" r="88"/>` + [20, 140, 260].map((a, i) => C(...pt(100, 100, 88, rad(a)), 2.1, `go-n ${["", "t", "g"][i]}`)).join("") + `</g>`;
+    s += `<g class="go-spin rev">` + [80, 200, 320].map((a, i) => C(...pt(100, 100, 98, rad(a)), 1.4, `go-n ${["t", "g", ""][i]}`)).join("") + `</g>`;
+    for (let i = 0; i < 9; i++) {
+      const a = rad(i * 40 + rnd() * 18 - 9), r1 = 91 + rnd() * 7, b = (rnd() - .5) * .2, cls = ["", "t", "g"][i % 3];
+      const p0 = pt(100, 100, 79, a), pm = pt(100, 100, (79 + r1) / 2, a + b), p1 = pt(100, 100, r1, a + b * 1.6);
+      const d = `M${f(p1[0])} ${f(p1[1])}Q${f(pm[0])} ${f(pm[1])} ${f(p0[0])} ${f(p0[1])}`;
+      s += `<path class="go-d" d="${d}"/><path class="go-f" d="${d}" style="animation-delay:${f(-rnd() * 2.6)}s"/>` + C(...p1, 1.9, `go-n ${cls}`);
+      if (i % 3 === 0) s += C(...p1, 1.9, `go-n go-p ${cls}`, ` style="animation-delay:${f(-i * .4)}s"`);
+      if (rnd() < .6) { const q = pt(100, 100, r1 - 1, a + b * 1.6 + (rnd() < .5 ? .1 : -.1)); s += `<path class="go-d" d="M${f(pm[0])} ${f(pm[1])}L${f(q[0])} ${f(q[1])}"/>` + C(...q, 1.1, "go-n t"); }
+    }
+    gal.insertAdjacentHTML("afterbegin", s + `</svg>`);
   }
 
-  // ---------- the Photos slideshow as a California postcard: a palm stamp with a postmark ----------
+  // ---------- the Photos slideshow: a small spinning-turbine badge on the viewfinder ----------
   const fr = document.getElementById("ph-frame");
-  if (fr && !fr.querySelector(".stamp")) {
-    sd = 41;
-    const ink = { tr: "#3b2448", ring: "", l1: "#3b2448", l2: "#2c1a38", nut: "" };
-    fr.insertAdjacentHTML("afterbegin", `<svg class="stamp" viewBox="0 0 56 68" aria-hidden="true"><defs><linearGradient id="stp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbe6e"/><stop offset=".55" stop-color="#ff7d6b"/><stop offset="1" stop-color="#8b4f9e"/></linearGradient></defs>` +
-      `<rect x="2" y="2" width="52" height="64" fill="#fffaf0" stroke="#fffaf0" stroke-width="4.4" stroke-dasharray="2.4 2.2"/><rect x="6" y="6" width="44" height="56" fill="url(#stp)"/>` +
-      `<circle cx="35" cy="38" r="9" fill="#fff1b8"/><rect x="6" y="42" width="44" height="20" fill="#1f86b8"/><path d="M6 46q5.5-3 11 0t11 0t11 0t11 0M6 52q5.5-3 11 0t11 0t11 0t11 0" stroke="#bfe9f5" stroke-width="1.1" fill="none"/>` +
-      palm(17, 62, 40, 4, .42, ink, false) +
-      `<g class="pm" fill="none" style="stroke:var(--mut)" stroke-width="1.3"><circle cx="2" cy="30" r="14"/><circle cx="2" cy="30" r="10" stroke-width=".8"/><path d="M-48 22q6-4 12 0t12 0t12 0t12 0M-48 28q6-4 12 0t12 0t12 0t12 0M-48 34q6-4 12 0t12 0t12 0t12 0M-48 40q6-4 12 0t12 0t12 0t12 0" stroke-width="1.1"/></g></svg>`);
+  if (fr && !fr.querySelector(".ph-badge")) {
+    const bl = "M0 0C1.6 -3 1.3 -9 0 -12.5C-.7 -8 -1.2 -3 0 0Z";
+    fr.insertAdjacentHTML("afterbegin", `<svg class="ph-badge" viewBox="0 0 56 56" aria-hidden="true">` +
+      `<circle cx="28" cy="28" r="26" stroke-width="1" style="fill:var(--card2);stroke:var(--line2)"/>` +
+      `<g class="pb-ring"><circle cx="28" cy="28" r="22" fill="none" stroke-width="1.4" stroke-dasharray="2 4.2" stroke-linecap="round" style="stroke:var(--accent)"/></g>` +
+      `<path d="M14 44H42" stroke-width="1.6" stroke-linecap="round" style="stroke:var(--accent)"/><path d="M26.9 44L27.4 25H28.6L29.1 44Z" style="fill:var(--deep)"/>` +
+      `<g transform="translate(28 25)"><g class="pb-rot">` + [0, 120, 240].map(a => `<path d="${bl}" transform="rotate(${a})" style="fill:var(--deep)"/>`).join("") + `</g><circle r="1.9" style="fill:var(--accent)"/></g></svg>`);
   }
 
-  // ---------- coast-road strip above the footer: a small parade along the Pacific Coast Highway ----------
-  const person = (x, kind) => {
-    let s = `<g class="fz-bob" style="animation-delay:${f(-x / 300, 2)}s">`;
-    s += `<line class="fz-line fz-l1" x1="${x}" y1="63" x2="${x - 4}" y2="80" stroke-width="3" style="transform-origin:${x}px 63px"/><line class="fz-line fz-l2" x1="${x}" y1="63" x2="${x + 4}" y2="80" stroke-width="3" style="transform-origin:${x}px 63px"/>`;
-    s += `<path class="fz-fig" d="M${x - 5} 48Q${x} 45 ${x + 5} 48L${x + 4} 65L${x - 4} 65Z"/><circle class="fz-fig" cx="${x + 1}" cy="40.5" r="5"/>`;
-    if (kind === "surf") s += `<path class="fz-line" d="M${x + 3} 50L${x + 2} 57" stroke-width="2.4"/><ellipse class="fz-f2" cx="${x}" cy="57" rx="21" ry="3.4" transform="rotate(-6 ${x} 57)"/>`;
-    if (kind === "brief") s += `<path class="fz-line" d="M${x - 3} 50L${x - 7} 60M${x + 3} 50L${x + 6} 61" stroke-width="2.4"/><rect class="fz-f2" x="${x + 1}" y="61" width="12" height="8.5" rx="1.5"/><path class="fz-line" d="M${x + 4.5} 61V59.2H${x + 9.5}V61" stroke-width="1.2"/><rect class="fz-hi" x="${x - 9.5}" y="57" width="4" height="5.5" rx=".8"/>`;
-    if (kind === "jog") s += `<path class="fz-line" d="M${x - 3} 50L${x - 8} 57L${x - 4} 61M${x + 3} 50L${x + 9} 55L${x + 13} 51" stroke-width="2.2"/><path class="fz-f2" d="M${x - 4} 37.5H${x + 6}V39.6H${x - 4}Z"/>`;
-    if (kind === "selfie") s += `<path class="fz-line" d="M${x + 3} 50L${x + 9} 46" stroke-width="2.2"/><line class="fz-line" x1="${x + 8}" y1="47" x2="${x + 22}" y2="22" stroke-width="1.6"/><rect class="fz-f2" x="${x + 19}" y="13" width="7" height="11" rx="1.4" transform="rotate(-20 ${x + 22} 18)"/><path class="fz-hi flash" d="M${x + 29} 8l1 3.4 3.4 1-3.4 1-1 3.4-1-3.4-3.4-1 3.4-1z"/>`;
-    return s + `</g>`;
-  };
-  const wheels = (xs, y, rr) => xs.map(cx => `<g class="fz-wh"><circle class="fz-fig" cx="${cx}" cy="${y}" r="${rr}"/><circle class="fz-gl" cx="${cx}" cy="${y}" r="${f(rr * .45)}"/><path class="fz-line" d="M${f(cx - rr * .45)} ${y}H${f(cx + rr * .45)}" stroke-width="1"/></g>`).join("");
-  const van = x => `<g class="fz-bob" style="animation-delay:-.1s">` +
-    `<ellipse class="fz-f2" cx="${x + 40}" cy="67" rx="34" ry="2.6"/><ellipse class="fz-hi" cx="${x + 46}" cy="63.6" rx="28" ry="2.2"/><rect class="fz-fig" x="${x + 14}" y="67" width="2" height="4"/><rect class="fz-fig" x="${x + 66}" y="67" width="2" height="4"/>` +
-    `<path class="fz-fig" d="M${x} 98V80Q${x} 70 ${x + 10} 70H${x + 66}Q${x + 80} 70 ${x + 86} 84L${x + 88} 92V98Q${x + 88} 101 ${x + 85} 101H${x + 3}Q${x} 101 ${x} 98Z"/>` +
-    `<rect class="fz-f2" x="${x}" y="88" width="88" height="3.4"/>` + [12, 28, 44].map(d => `<rect class="fz-gl" x="${x + d}" y="74" width="12" height="8" rx="1.5"/>`).join("") +
-    `<path class="fz-gl" d="M${x + 62} 74H${x + 72}Q${x + 78} 74 ${x + 81} 82H${x + 62}Z"/><circle class="fz-hi" cx="${x + 86}" cy="94" r="1.8"/></g>` + wheels([x + 18, x + 70], 101, 7);
-  const conv = x => `<g class="fz-bob" style="animation-delay:-.2s">` +
-    `<ellipse class="fz-hi" cx="${x + 24}" cy="80" rx="20" ry="2.8" transform="rotate(-22 ${x + 24} 80)"/>` +
-    `<path class="fz-line" d="M${x + 45} 76Q${x + 37} 73 ${x + 31} 77" stroke-width="2"/><circle class="fz-fig" cx="${x + 49}" cy="77" r="4.4"/><path class="fz-fig" d="M${x + 44} 89V84Q${x + 49} 80 ${x + 54} 84V89Z"/>` +
-    `<path class="fz-fig" d="M${x} 97Q${x} 89 ${x + 8} 88L${x + 60} 87L${x + 65} 80L${x + 68} 80L${x + 67} 87L${x + 84} 89Q${x + 93} 91 ${x + 93} 97V99Q${x + 93} 101 ${x + 90} 101H${x + 3}Q${x} 101 ${x} 98Z"/>` +
-    `<rect class="fz-f2" x="${x + 4}" y="92" width="86" height="2.6"/><circle class="fz-hi" cx="${x + 92}" cy="94" r="1.6"/></g>` + wheels([x + 18, x + 75], 102, 6.5);
-  const skater = x => `<g class="fz-bob"><path class="fz-line" d="M${x - 5} 76L${x - 1} 63L${x + 6} 76" stroke-width="3"/>` +
-    `<path class="fz-fig" d="M${x - 5} 48Q${x} 45 ${x + 5} 48L${x + 3} 64L${x - 4} 64Z"/><circle class="fz-fig" cx="${x + 2}" cy="41" r="5"/><path class="fz-line" d="M${x - 3} 51L${x - 14} 56M${x + 3} 51L${x + 13} 46" stroke-width="2.3"/>` +
-    `<path class="fz-f2" d="M${x - 14} 76Q${x - 15} 79 ${x - 11} 79H${x + 12}Q${x + 16} 79 ${x + 15} 76Z"/></g><circle class="fz-fig" cx="${x - 8}" cy="81" r="2"/><circle class="fz-fig" cx="${x + 9}" cy="81" r="2"/>`;
-  const bike = x => [x - 14, x + 14].map(cx => `<g class="fz-wh"><circle class="fz-line" cx="${cx}" cy="72" r="8" stroke-width="2"/><path class="fz-line" d="M${cx - 8} 72H${cx + 8}M${cx} 64V80" stroke-width=".7"/></g>`).join("") +
-    `<path class="fz-line" d="M${x - 14} 72L${x - 2} 72L${x + 8} 60L${x - 6} 60L${x - 14} 72M${x - 2} 72L${x - 6} 57M${x + 14} 72L${x + 9} 56L${x + 12} 54" stroke-width="2"/>` +
-    `<g class="fz-bob"><path class="fz-fig" d="M${x - 8} 57Q${x - 5} 43 ${x + 4} 44L${x + 6} 48Q${x} 50 ${x - 2} 58Z"/><circle class="fz-fig" cx="${x + 6}" cy="39" r="4.6"/><path class="fz-line" d="M${x + 3} 47L${x + 10} 55" stroke-width="2.2"/></g>` +
-    `<line class="fz-line fz-l1" x1="${x - 6}" y1="57" x2="${x - 2}" y2="72" stroke-width="2.6" style="transform-origin:${x - 6}px 57px"/>`;
-  const dog = x => `<g class="fz-bob"><path class="fz-line fz-l1" d="M${x - 8} 72L${x - 10} 80M${x + 7} 72L${x + 9} 80" stroke-width="2.3" style="transform-origin:${x}px 72px"/><path class="fz-line fz-l2" d="M${x - 5} 72L${x - 3} 80M${x + 4} 72L${x + 2} 80" stroke-width="2.3" style="transform-origin:${x}px 72px"/>` +
-    `<ellipse class="fz-fig" cx="${x}" cy="69" rx="11" ry="4.6"/><circle class="fz-fig" cx="${x + 12}" cy="62.5" r="4.4"/><path class="fz-fig" d="M${x + 14} 61L${x + 20} 63.5L${x + 15} 66Z"/><path class="fz-fig" d="M${x + 9} 60L${x + 10} 54.5L${x + 13} 59Z"/><path class="fz-line" d="M${x - 10} 67Q${x - 16} 62 ${x - 14} 57" stroke-width="2"/></g>`;
+  // ---------- energy-grid strip above the footer: wind, solar, storage, EVs and a data centre on one power line ----------
   sd = 51;
-  const FZP = { tr: "fz-fig", ring: "", l1: "fz-lf", l2: "fz-lf", nut: "" };
-  const tile = `<svg viewBox="0 0 960 110" aria-hidden="true">${palm(34, 81, 66, 6, .55, FZP, false)}${van(70)}${person(214, "surf")}${palm(292, 81, 58, -6, .5, FZP, false)}${skater(352)}${conv(410)}` +
-    `${person(566, "brief")}${palm(632, 81, 70, 8, .58, FZP, false)}${bike(706)}${person(786, "jog")}${dog(816)}${palm(878, 81, 60, -5, .5, FZP, false)}${person(930, "selfie")}</svg>`;
+  const fzWheels = (xs, y, rr) => xs.map(x => `<g class="fz-wh"><circle class="fz-fig" cx="${x}" cy="${y}" r="${rr}"/><circle class="fz-gl" cx="${x}" cy="${y}" r="${f(rr * .45)}"/><path class="fz-line" d="M${f(x - rr * .45)} ${y}H${f(x + rr * .45)}" stroke-width="1"/></g>`).join("");
+  const fzTurb = (x, h, k) => { const hy = 78 - h, L = h * .55, bl = `M0 0C${f(1.6 * k)} ${f(-L * .25)} ${f(1.2 * k)} ${f(-L * .75)} 0 ${f(-L)}C${f(-.7 * k)} ${f(-L * .6)} ${f(-1.1 * k)} ${f(-L * .2)} 0 0Z`;
+    return P(`M${f(x - 2 * k)} 78L${f(x - .8 * k)} ${f(hy)}L${f(x + .8 * k)} ${f(hy)}L${f(x + 2 * k)} 78Z`, "fz-fig") +
+      `<g transform="translate(${x} ${f(hy)})"><g class="fz-rot" style="animation-delay:${f(-rnd() * 3)}s;animation-duration:${f(2.6 + rnd() * 2)}s">` + [0, 120, 240].map(a => `<path class="fz-fig" d="${bl}" transform="rotate(${a})"/>`).join("") + `</g>` + C(0, 0, 1.6 * k, "fz-hi") + `</g>`; };
+  const fzPylon = x => `<path class="fz-line" d="M${x - 7} 78L${x - 1.5} 22L${x + 1.5} 22L${x + 7} 78M${x - 12} 26H${x + 12}M${x - 9} 33H${x + 9}M${x - 6} 70L${x + 4.6} 36M${x + 6} 70L${x - 4.6} 36" stroke-width="1.3"/>`;
+  const fzSolar = (x0, k, y) => { let d = "", lg = ""; for (let i = 0; i < k; i++) { const x = x0 + i * 19; d += `M${x} ${y}L${x + 16} ${y}L${x + 19} ${y - 9}L${x + 3} ${y - 9}Z`; lg += `M${x + 8} ${y}V${y + 4}`; }
+    return `<path class="fz-line" d="${lg}" stroke-width="1.2"/>` + P(d, "fz-pv") + `<path class="fz-pvl" d="${d}"/>`; };
+  const fzBattery = x => R(x, 64, 24, 14, "fz-fig", ` rx="1.5"`) + [0, 1, 2].map(i => R(x + 4 + i * 6, 68, 4, 6, `fz-f2${i === 2 ? " fz-blink" : ""}`, ` rx=".6"`)).join("");
+  const fzCharger = x => R(x, 60, 9, 28, "fz-fig", ` rx="2"`) + R(x + 2, 64, 5, 6, "fz-gl") + R(x + 3, 74, 3, 3, "fz-f2 fz-blink") + `<path class="fz-line" d="M${x + 9} 71Q${x + 20} 80 ${x + 27} 95" stroke-width="1.4"/>`;
+  const fzEV = x => `<g class="fz-bob">` + P(`M${x} 100Q${x} 94 ${x + 8} 93L${x + 22} 92Q${x + 30} 85 ${x + 44} 85L${x + 52} 85Q${x + 62} 86 ${x + 68} 92L${x + 76} 94Q${x + 80} 95 ${x + 80} 99V102Q${x + 80} 104 ${x + 77} 104H${x + 3}Q${x} 104 ${x} 101Z`, "fz-fig") +
+    P(`M${x + 25} 92Q${x + 33} 87.5 ${x + 44} 87.5L${x + 51} 87.5Q${x + 59} 88 ${x + 64} 92Z`, "fz-gl") + R(x + 4, 97, 72, 1.6, "fz-f2") + C(x + 78, 97.5, 1.3, "fz-hi") + `</g>` + fzWheels([x + 17, x + 64], 104, 5.5);
+  const fzBus = x => `<g class="fz-bob" style="animation-delay:-.15s">` + P(`M${x} 102V82Q${x} 76 ${x + 6} 76H${x + 96}Q${x + 104} 76 ${x + 106} 84L${x + 107} 102Q${x + 107} 104 ${x + 104} 104H${x + 3}Q${x} 104 ${x} 102Z`, "fz-fig") +
+    [8, 22, 36, 50, 64, 78].map(d => R(x + d, 80, 11, 8, "fz-gl", ` rx="1.2"`)).join("") + P(`M${x + 92} 80H${x + 99}Q${x + 103} 80 ${x + 104} 88H${x + 92}Z`, "fz-gl") +
+    R(x, 93, 107, 2.4, "fz-f2") + R(x + 30, 72.5, 44, 3.5, "fz-fig", ` rx="1"`) + C(x + 105, 98, 1.5, "fz-hi") + `</g>` + fzWheels([x + 20, x + 86], 104, 6);
+  const fzBike = x => [x - 13, x + 13].map(c => `<g class="fz-wh"><circle class="fz-line" cx="${c}" cy="97" r="7" stroke-width="1.8"/><path class="fz-line" d="M${c - 7} 97H${c + 7}M${c} 90V104" stroke-width=".6"/></g>`).join("") +
+    `<path class="fz-line" d="M${x - 13} 97L${x - 2} 97L${x + 8} 86L${x - 6} 86L${x - 13} 97M${x - 2} 97L${x - 6} 83M${x + 13} 97L${x + 8} 82L${x + 11} 80" stroke-width="1.8"/>` + R(x - 5, 87.5, 8, 4, "fz-f2", ` rx="1"`) +
+    `<g class="fz-bob"><path class="fz-fig" d="M${x - 8} 83Q${x - 5} 70 ${x + 4} 71L${x + 6} 75Q${x} 77 ${x - 2} 84Z"/><circle class="fz-fig" cx="${x + 6}" cy="66" r="4.4"/><path class="fz-line" d="M${x + 3} 74L${x + 10} 81" stroke-width="2.1"/></g>` +
+    `<line class="fz-line fz-l1" x1="${x - 6}" y1="83" x2="${x - 2}" y2="96" stroke-width="2.4" style="transform-origin:${x - 6}px 83px"/>`;
+  const fzDC = x => R(x, 52, 58, 26, "fz-fig", ` rx="2"`) + [0, 1, 2].map(i => R(x + 6, 57 + i * 6, 46, 2.4, "fz-gl")).join("") + R(x + 28, 47, 1.4, 5, "fz-fig") +
+    `<path class="fz-line" d="M${x + 12} 43L${x + 24} 37M${x + 12} 43L${x + 24} 47M${x + 24} 37L${x + 36} 42M${x + 24} 47L${x + 36} 42M${x + 36} 42L${x + 46} 42" stroke-width="1"/>` +
+    [[12, 43], [24, 37], [24, 47], [36, 42], [46, 42]].map(([dx, dy], i) => C(x + dx, dy, 2.2, "fz-f2 fz-blink", ` style="animation-delay:-${f(i * .24, 2)}s"`)).join("");
+  const fzHouse = x => P(`M${x} 78V64L${x + 13} 54L${x + 26} 64V78Z`, "fz-fig") + P(`M${x + 2} 63L${x + 13} 55L${x + 18} 58.7L${x + 7} 66.7Z`, "fz-pv") + R(x + 15, 68, 6, 10, "fz-gl");
+  const w1 = "M0 26Q160 40 320 26Q480 40 640 26Q800 40 960 26", w2 = "M0 33Q160 46 320 33Q480 46 640 33Q800 46 960 33";
+  const tile = `<svg viewBox="0 0 960 110" aria-hidden="true">` + fzTurb(72, 60, 1.1) + fzTurb(128, 46, .9) + fzTurb(905, 54, 1) +
+    fzSolar(160, 6, 74) + fzSolar(168, 6, 87) + fzBattery(288) + fzCharger(338) + fzEV(360) + fzBike(494) + fzDC(540) + fzBus(652) +
+    fzHouse(786) + fzHouse(826) + [0, 320, 640].map(fzPylon).join("") +
+    `<path class="fz-wire" d="${w1}"/><path class="fz-wire" d="${w2}"/><path class="fz-flow" d="${w1}"/><path class="fz-flow" d="${w2}" style="animation-delay:-.7s"/></svg>`;
   const foot = document.querySelector("footer");
   if (foot && !document.querySelector(".frieze")) foot.insertAdjacentHTML("beforebegin", `<div class="frieze" aria-hidden="true"><div class="fz-track">${tile}${tile}${tile}</div></div>`);
-  const fz = document.querySelector(".frieze"); // the parade only moves while it is on screen (keeps the page light)
+  const fz = document.querySelector(".frieze"); // the strip only moves while it is on screen (keeps the page light)
   if (fz && "IntersectionObserver" in window) new IntersectionObserver(es => fz.classList.toggle("off", !es[0].isIntersecting)).observe(fz);
 
-  // ---------- tiny car scroll meter in the top bar: it drives to the palm at the end ----------
+  // ---------- scroll meter in the top bar: energy runs along the line and charges the battery ----------
   const head = document.querySelector("header");
-  if (head && !head.querySelector(".road-bar")) {
-    sd = 61;
-    head.insertAdjacentHTML("beforeend", `<div class="road-bar" aria-hidden="true">` +
-      `<svg class="rb-car" viewBox="0 0 32 15"><path d="M2 10Q2 7 5 6.6L11 6Q13 3 17 3H21Q24 3 25.5 6.4L29 7Q31 7.6 31 10V11.5Q31 12.5 30 12.5H3Q2 12.5 2 11.5Z" style="fill:var(--accent)"/><path d="M13 6.2L15.4 3.9H20.6L22.8 6.2Z" style="fill:var(--sw-b)"/><circle cx="8.5" cy="12.4" r="2.4" style="fill:var(--deep)"/><circle cx="24.5" cy="12.4" r="2.4" style="fill:var(--deep)"/><circle cx="30.2" cy="9" r=".9" fill="#fff3c4"/></svg>` +
-      `<svg class="rb-palm" viewBox="0 0 24 26"><circle class="rb-sun" cx="16" cy="8" r="6" style="fill:var(--gold)"/>${palm(9, 26, 21, 2, .3, { tr: "rb-tr", ring: "", l1: "rb-lf", l2: "rb-lf", nut: "" }, false)}</svg></div>`);
-  }
-  const bar = document.querySelector(".road-bar");
+  if (head && !head.querySelector(".charge")) head.insertAdjacentHTML("beforeend", `<div class="charge" aria-hidden="true"><i class="ch-fill"></i><i class="ch-head"></i>` +
+    `<svg class="ch-bat" viewBox="0 0 28 15"><rect x="1" y="1.5" width="22" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="23.8" y="5" width="2.6" height="5" rx="1.2" fill="currentColor"/>` +
+    `<rect class="lv" x="3" y="3.5" width="18" height="8" rx="1.6"/><path class="bolt" d="M13.4 2.6 9 8.2h3.1l-1 4.4 4.6-5.8h-3.2z"/></svg></div>`);
+  const bar = document.querySelector(".charge");
 
-  // ---------- a soft sunset glow follows the pointer over the cards ----------
-  if (!calm && window.matchMedia && matchMedia("(hover: hover)").matches) {
-    let ev = null, raf = 0;
-    addEventListener("pointermove", e => {
-      ev = e; if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0; const c = ev.target && ev.target.closest ? ev.target.closest(".lead, .song, .movie") : null; if (!c) return;
-        const b = c.getBoundingClientRect(); c.style.setProperty("--mx", f(ev.clientX - b.left, 0) + "px"); c.style.setProperty("--my", f(ev.clientY - b.top, 0) + "px");
-      });
-    }, { passive: true });
-  }
-
-  // ---------- scroll: time of day / depth of night, boats, convertible, top-bar car ----------
+  // ---------- scroll: time of day / depth of night, network training, EV, battery ----------
   let ticking = false;
   const update = () => {
     ticking = false;
-    const max = document.documentElement.scrollHeight - innerHeight, p = calm ? .25 : Math.min(1, Math.max(0, max > 0 ? scrollY / max : 0));
-    const v = `--p:${p.toFixed(4)};--pi:${(p * p).toFixed(4)};--pe:${(1 - (1 - p) * (1 - p)).toFixed(4)}`;
-    if (sky) sky.style.cssText = v;
+    const max = document.documentElement.scrollHeight - innerHeight, p = Math.min(1, Math.max(0, max > 0 ? scrollY / max : 0)), q = calm ? .3 : p;
+    scrollP = calm ? .45 : p;
+    if (sky) sky.style.cssText = `--p:${q.toFixed(4)};--pi:${(q * q).toFixed(4)};--pe:${(1 - (1 - q) * (1 - q)).toFixed(4)}`;
     if (bar) { bar.style.cssText = `--p:${p.toFixed(4)}`; bar.classList.toggle("hit", p > .985); }
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
@@ -519,5 +512,5 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
   // the switch's sun / moon squishes a little when pressed
   const sw = document.getElementById("theme");
   if (sw) sw.addEventListener("click", () => { sw.classList.remove("flip"); void sw.offsetWidth; sw.classList.add("flip"); });
-  build(); update();
+  build(); update(); nn.start();
 })();
