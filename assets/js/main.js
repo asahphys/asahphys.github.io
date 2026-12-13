@@ -138,7 +138,7 @@ show(0);
   restart(); sync();
 })();
 $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySelectorAll("nav a").forEach(a => a.onclick = () => $("nav").classList.remove("open"));
-// ---- Light / dark mode: button next to the logo, remembers the choice, first visit = light (lavender sky) ----
+// ---- Light / dark mode: button next to the logo, remembers the choice, first visit = light (Aegean day) ----
 (() => {
   const root = document.documentElement, btn = $("#theme"), meta = document.querySelector('meta[name="theme-color"]');
   const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
@@ -147,192 +147,271 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     root.dataset.theme = t;
     btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
     btn.setAttribute("aria-pressed", String(t === "dark"));
-    if (meta) meta.setAttribute("content", t === "dark" ? "#1f2b40" : "#f7f9fc");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#16100d" : "#fffdf7");
     window.dispatchEvent(new Event("themechange"));
   };
   apply(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : (saved() || "light"));
   btn.onclick = () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("theme", t); } catch (e) {} apply(t); };
 })();
-// ---- Four seasons sky that changes as you scroll, like episodes of a drama ----
-// Light mode = American drama (daytime): Spring D.C. -> Summer California -> Fall New England -> Winter New York.
-// Dark mode  = Korean drama (night):     Spring Seoul -> Summer Jeju -> Autumn Gyeongju -> Winter Namsan.
-// Welcome = spring, Leadership = summer, Projects = autumn, Music & Movies = winter, with a soft cross-fade between.
-// Scenes are drawn once; scrolling only changes the opacity of two layers. Motion is CSS transforms only.
+// ---- Achilles theme: living Greek scenery behind the whole page (look only, content.js is never touched) ----
+// Light mode = a day on the Aegean: morning at the top of the page, sunset by the time you reach the footer.
+// Dark mode  = night at the Greek camp before Troy: dusk at the top, deep night at the bottom (campfires, torches, Troy's walls).
+// Scrolling moves the sun / moon, sails the ship, rolls the Trojan horse (on wheels) along the shore and flies an arrow
+// towards Achilles' heel in the top bar. Everything is inline SVG + CSS; motion is transform/opacity only.
 (() => {
-  const sky = document.getElementById("sky"); if (!sky) return;
-  // Professional theme: the animated season sky is switched off. Set SEASONS = true to bring it back.
-  const SEASONS = false;
-  if (!SEASONS) { sky.remove(); document.getElementById("season-cap")?.remove(); return; }
-  const cap = $("#season-cap"), meta = document.querySelector('meta[name="theme-color"]');
-  const ORDER = ["spring", "summer", "autumn", "winter"];
-  const ANCHORS = ["#home", "#leadership", "#projects", "#music"]; // where each season is fully shown
-
-  // --- tiny drawing helpers (viewBox 1600 x 300, ground at the bottom) ---
-  const W = 1600, H = 300; let sd = 7;
+  const root = document.documentElement, sky = document.getElementById("sky");
+  document.getElementById("season-cap")?.remove();
+  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let sd = 7;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const P = (d, c, o = 1) => `<path d="${d}" fill="${c}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
-  const wave = (y, a, p) => { let d = `M0 ${y}`; for (let x = 0, i = 0; x < W; x += p, i++) d += ` Q${x + p / 2} ${y + (i % 2 ? a : -a)} ${x + p} ${y}`; return d + ` V${H} H0Z`; };
-  const ridge = pts => `M0 ${H} L${pts.join(" L")} L${W} ${H}Z`;
-  const rect = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
-  const mound = (x, b, w, h) => `M${x - w / 2} ${b}Q${x} ${b - 2 * h} ${x + w / 2} ${b}Z`;
-  const pine = (x, b, h) => `M${x} ${b - h}L${x + h * .3} ${b}L${x - h * .3} ${b}Z`;
-  const tree = (x, b, r, c, t) => P(rect(x - r * .09, b - r * 1.3, r * .18, r * 1.3), t) +
-    `<g fill="${c}"><circle cx="${x}" cy="${b - r * 1.55}" r="${r}"/><circle cx="${x - r * .7}" cy="${b - r * 1.2}" r="${r * .7}"/><circle cx="${x + r * .72}" cy="${b - r * 1.25}" r="${r * .72}"/></g>`;
-  const palm = (x, b, h, l, c) => {
-    const tx = x + l, ty = b - h, st = w => `stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"`;
-    let s = `<path d="M${x} ${b}Q${x + l * .2} ${b - h * .6} ${tx} ${ty}" ${st(7)}/>`;
-    [[-70, 18], [-45, -6], [-8, -22], [40, -8], [72, 20], [-30, 32], [32, 34]].forEach(([dx, dy]) => s += `<path d="M${tx} ${ty}q${dx * .5} ${dy - 18} ${dx} ${dy}" ${st(5)}/>`);
+  const r = Math.random, f = (v, d = 1) => (+v).toFixed(d);
+  const P = (d, c, x = "") => `<path d="${d}" fill="${c}"${x}/>`;
+  const R = (x, y, w, h, c, x2 = "") => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${c}"${x2}/>`;
+  const wl = (y, a, p) => { let d = `M-120 ${y}`; for (let x = -120, i = 0; x < 1720; x += p, i++) d += ` q${p / 2} ${i % 2 ? a : -a} ${p} 0`; return d; };
+
+  // ---------- drawing pieces ----------
+  const olive = (x, b, k = 1) => `<path d="M${x} ${b}q${-3 * k} ${-9 * k} ${2 * k} ${-16 * k}q${4 * k} ${-6 * k} ${-1 * k} ${-12 * k}" stroke="#6d5a40" stroke-width="${f(3 * k)}" fill="none" stroke-linecap="round"/>` +
+    `<g fill="#7c8c4c"><ellipse cx="${x - 9 * k}" cy="${b - 27 * k}" rx="${13 * k}" ry="${8 * k}"/><ellipse cx="${x + 8 * k}" cy="${b - 31 * k}" rx="${12 * k}" ry="${7 * k}"/><ellipse cx="${x}" cy="${b - 38 * k}" rx="${11 * k}" ry="${7 * k}"/></g>` +
+    `<g fill="#9cad69"><ellipse cx="${x - 5 * k}" cy="${b - 32 * k}" rx="${6 * k}" ry="${3 * k}"/><ellipse cx="${x + 9 * k}" cy="${b - 35 * k}" rx="${5 * k}" ry="${2.6 * k}"/></g>`;
+  const temple = (cx, b) => {
+    let s = R(cx - 94, b - 46, 188, 42, "#d4c8ae");
+    for (let i = 0; i < 8; i++) { const x = cx - 90 + i * 24.6; s += R(x, b - 46, 10, 42, "#f7f2e6") + R(x - 2, b - 49, 14, 4, "#ece3cf") + R(x + 3, b - 44, 1, 38, "#e3d8c1"); }
+    s += R(cx - 100, b - 59, 200, 10, "#f3ecdc") + R(cx - 100, b - 65, 200, 6, "#e7dcc5");
+    for (let x = cx - 96; x < cx + 96; x += 12) s += R(x, b - 64, 3, 4, "#cdbf9f");
+    s += P(`M${cx - 106} ${b - 65}L${cx} ${b - 92}L${cx + 106} ${b - 65}Z`, "#f7f2e6") + P(`M${cx - 88} ${b - 67}L${cx} ${b - 88}L${cx + 88} ${b - 67}Z`, "#ebe2cf");
+    return s + R(cx - 100, b - 4, 200, 5, "#efe7d4") + R(cx - 106, b + 1, 212, 5, "#e6dcc6");
+  };
+  const ship = () => {
+    let s = `<g class="ship-go"><g class="ship" style="transform-box:fill-box;transform-origin:50% 85%">`;
+    s += `<line x1="780" y1="252" x2="780" y2="178" stroke="#6b4426" stroke-width="3"/><line x1="736" y1="188" x2="824" y2="188" stroke="#6b4426" stroke-width="2.5"/>`;
+    s += P("M738 190L822 190Q829 214 820 237L740 237Q731 214 738 190Z", "#fbf6ea", ` stroke="#d8cdb6"`) + P("M735 203L825 203L826 209L734 209Z", "#b4532a", ` opacity=".85"`) + P("M734 220L826 220L825 226L735 226Z", "#b4532a", ` opacity=".85"`);
+    s += P("M780 178L800 183L780 188Z", "#b4532a", ` class="pennant"`);
+    for (let i = 0; i < 7; i++) { const x = 716 + i * 20; s += `<line class="oar" x1="${x}" y1="268" x2="${x - 14}" y2="294" stroke="#6b4426" stroke-width="2.5" stroke-linecap="round" style="transform-origin:${x}px 268px"/>`; }
+    s += P("M688 248L702 268Q708 276 722 276L848 276Q862 276 872 266L900 266L876 259L870 248Z", "#6b4426") + P("M692 252L871 252L872 257L695 257Z", "#b4532a");
+    s += `<path d="M689 249Q676 231 689 225Q699 229 693 239" stroke="#6b4426" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    s += `<g class="blinker"><ellipse cx="858" cy="263" rx="5" ry="3.2" fill="#fff"/><circle cx="859.5" cy="263" r="1.9" fill="#1b1b1b"/></g>`;
+    return s + `</g></g>`;
+  };
+  const beach = () => // umbrella, lounger and an amphora with a straw: Achilles is on leave
+    `<line x1="1012" y1="300" x2="1020" y2="250" stroke="#6b4426" stroke-width="2.5"/>` + P("M984 257Q1019 219 1056 251Z", "#b4532a") + P("M1012 254L1019 229L1032 252Z", "#fff") +
+    `<polyline points="1030,301 1037,293 1076,293 1086,280" stroke="#6b4426" stroke-width="3" fill="none" stroke-linejoin="round"/><line x1="1040" y1="292" x2="1074" y2="292" stroke="#3f86c0" stroke-width="4"/><line x1="1074" y1="294" x2="1072" y2="301" stroke="#6b4426" stroke-width="2.5"/>` +
+    P("M1092 300Q1087 293 1090 287Q1087 283 1091 281L1099 281Q1103 283 1100 287Q1103 293 1098 300Z", "#b4532a") + `<path d="M1090 290H1100" stroke="#2a1a10" stroke-width="1.4"/><path d="M1097 282L1100 272L1104 270" stroke="#ff6fa4" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+
+  const DAY = () => {
+    sd = 5;
+    let s = `<defs><linearGradient id="sea-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#62b3df"/><stop offset="1" stop-color="#2f74ad"/></linearGradient></defs>`;
+    s += P("M0 320V176L90 150L170 118L240 80L292 52L338 82L392 66L452 104L540 136L640 160L760 170L900 162L1040 150L1180 156L1320 140L1460 154L1600 146V320Z", "#bccbe0"); // Mount Olympus range
+    s += P("M262 72L292 52L322 72L308 70L296 80L284 70Z M376 76L392 66L410 79L399 78L392 85Z", "#f7fafd");
+    s += `<g fill="#fff" opacity=".85"><ellipse cx="286" cy="104" rx="72" ry="10"/><ellipse cx="346" cy="97" rx="46" ry="8"/></g>`;
+    s += P("M0 320V234H1600V320Z", "url(#sea-d)") + `<path d="M0 234H1600" stroke="#eef7fc" stroke-width="1.5" opacity=".8"/>`;
+    s += `<path class="wv" d="${wl(252, 3, 60)}" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" fill="none"/><path class="wv wv2" d="${wl(272, 4, 84)}" stroke="#fff" stroke-opacity=".38" stroke-width="1.6" fill="none"/>`;
+    s += ship();
+    s += P("M0 320V212Q100 190 210 204Q340 220 450 250Q520 270 570 320Z", "#a9b98a") + P("M0 320V246Q120 232 260 248Q380 264 470 320Z", "#97a874");
+    s += olive(70, 216) + olive(160, 208, .9) + olive(410, 248, .8);
+    s += P("M1040 320Q1100 252 1170 196Q1250 146 1340 146Q1470 148 1600 172V320Z", "#a9b98a") + P("M1130 320Q1210 252 1330 238Q1460 228 1600 242V320Z", "#97a874");
+    s += temple(1330, 150) + olive(1190, 200, .8) + olive(1500, 160, .85);
+    s += P("M0 320V294Q400 284 800 291T1600 289V320Z", "#ecd8a6") + `<path d="M0 294Q400 284 800 291T1600 289" stroke="#fbf1d6" stroke-width="2" fill="none"/>`;
+    return s + beach();
+  };
+
+  const tent = (x, b, w, h, door, cls) => P(`M${x - w / 2} ${b}L${x} ${b - h}L${x + w / 2} ${b}Z`, "#3a2c45") + P(`M${x} ${b - h}L${x + w / 2} ${b}L${x + w * .12} ${b}Z`, "#2c2137") +
+    P(`M${x - 7} ${b}L${x} ${b - h * .55}L${x + 7} ${b}Z`, door, ` class="${cls}"`) + `<line x1="${x}" y1="${b - h}" x2="${x}" y2="${b - h - 8}" stroke="#2c2137" stroke-width="2"/>`;
+  const fire = (x, b) => {
+    let s = `<circle cx="${x}" cy="${b - 12}" r="48" fill="url(#gl)"/>` +
+      `<path d="M${x - 12} ${b}L${x + 12} ${b - 6}M${x - 12} ${b - 6}L${x + 12} ${b}" stroke="#5a3a22" stroke-width="4" stroke-linecap="round"/>` +
+      P(`M${x} ${b - 3}q-10 -8 -3 -23q2 8 6 6q1 -8 -3 -15q14 9 8 32z`, "#ff9a3c", ` class="flame"`) + P(`M${x + 1} ${b - 3}q-6 -5 -1 -14q2 5 4 4q3 6 -3 10z`, "#ffd36b", ` class="flame f2"`);
+    for (let i = 0; i < 5; i++) s += `<circle class="ember" cx="${f(x - 5 + rnd() * 10)}" cy="${b - 16}" r="${f(1 + rnd() * .9)}" fill="#ffc070" style="--t:${f(3 + rnd() * 2.5)}s;--dl:${f(-rnd() * 5)}s;--ex:${f((rnd() - .5) * 40, 0)}px"/>`;
     return s;
   };
-  const skyline = (b, lo, hi, c, lit, mark) => {
-    let s = "", x = 0;
-    while (x < W) {
-      const w = 34 + rnd() * 46, h = lo + rnd() * (hi - lo);
-      if (mark && x < mark && x + w > mark - 40) { // landmark: stepped tower with a spire
-        s += P(rect(mark - 32, b - h - 70, 64, h + 70) + rect(mark - 22, b - h - 100, 44, 30) + rect(mark - 12, b - h - 122, 24, 22) + rect(mark - 2, b - h - 168, 4, 46), c);
-        x = mark + 34; continue;
-      }
-      s += P(rect(x, b - h, w - 3, h), c);
-      if (rnd() < .18) s += P(rect(x + w / 2 - 1.5, b - h - 22, 3, 22), c);
-      if (lit) for (let k = 0; k < 5; k++) if (rnd() < .55) s += win(x + 5 + rnd() * (w - 16), b - h + 8 + rnd() * (h - 14), 3.5, 4.5, lit);
-      x += w;
+  const NIGHT = () => {
+    sd = 9;
+    let s = `<defs><radialGradient id="gl"><stop offset="0" stop-color="#ffae55" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a30" stop-opacity="0"/></radialGradient>` +
+      `<linearGradient id="sea-n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2a5c"/><stop offset="1" stop-color="#0f1736"/></linearGradient></defs>`;
+    s += P("M0 320V196L120 180L260 196L380 170L520 192L660 186L800 200L960 184L1100 196L1240 176L1400 190L1600 178V320Z", "#1d1a40");
+    s += P("M0 320V238H1600V320Z", "url(#sea-n)");
+    for (let i = 0; i < 9; i++) { const w = 14 + rnd() * (58 - i * 3), y = 243 + i * 4.6 + rnd() * 2, x = 820 + (rnd() - .5) * (30 + i * 6); s += R(x - w / 2, y, w, 1.3, "#f6e7b8", ` class="shimmer" opacity=".7" style="transform-box:fill-box;transform-origin:center;animation-delay:${f(-rnd() * 2.4)}s"`); }
+    s += `<path class="wv" d="${wl(256, 3, 70)}" stroke="#9fb3e6" stroke-opacity=".18" stroke-width="1.4" fill="none"/>`;
+    // Troy: hill, palace roofs, walls, towers, Scaean gate, torches, lit windows
+    s += P("M1000 320Q1040 262 1110 236L1600 222V320Z", "#18142f");
+    s += P("M1196 172L1236 144L1276 172Z M1452 172L1486 150L1520 172Z", "#251e40") + R(1380, 138, 70, 34, "#251e40") + P("M1374 138L1415 120L1456 138Z", "#251e40");
+    s += R(1110, 172, 490, 66, "#2c2448");
+    for (let x = 1110; x < 1600; x += 18) s += R(x, 164, 10, 9, "#2c2448");
+    s += `<path d="M1110 188H1600M1110 204H1600M1110 220H1600" stroke="#3a3060" stroke-width="1"/>`;
+    [[1140, 48], [1290, 52], [1400, 52], [1540, 48]].forEach(([x, w]) => { s += R(x, 140, w, 98, "#332b54"); for (let k = 0; k < 4; k++) s += R(x + k * (w / 4) + 2, 131, w / 4 - 5, 10, "#332b54"); });
+    s += P("M1346 238V202Q1371 180 1396 202V238Z", "#110d20") + `<path d="M1371 190V238" stroke="#2c2448" stroke-width="1.5"/>`;
+    [[1152, 156], [1170, 156], [1302, 158], [1322, 158], [1412, 158], [1432, 158], [1552, 156], [1570, 156], [1394, 146], [1430, 146]].forEach(([x, y]) => s += R(x, y, 6, 9, "#ffb347", ` class="tw" style="animation-delay:${f(-rnd() * 6)}s"`));
+    [1210, 1258, 1470, 1512].forEach(x => s += `<circle cx="${x}" cy="160" r="20" fill="url(#gl)"/><line x1="${x}" y1="172" x2="${x}" y2="162" stroke="#1a1430" stroke-width="2"/>` + P(`M${x} 163q-4 -4 0 -11q4 7 0 11z`, "#ffbe5c", ` class="flame"`));
+    // the Greek camp: tents (one is binge-watching a K-drama), campfires, a hoplite toasting a marshmallow on his spear
+    s += P("M0 320V236Q180 226 360 238Q470 246 560 268Q600 290 620 320Z", "#16132b");
+    s += tent(60, 246, 70, 46, "#ffb35c", "glowf") + tent(160, 242, 64, 42, "#ffb35c", "glowf") + tent(290, 246, 70, 46, "#a6d6ff", "tv") + tent(450, 258, 60, 40, "#ffb35c", "glowf");
+    s += fire(222, 254) + fire(372, 258);
+    s += `<g fill="#0f0c1d"><circle cx="412" cy="236" r="5.5"/><path d="M405 233Q410 222 421 230" stroke="#0f0c1d" stroke-width="3" fill="none"/><path d="M406 241L418 241L420 256L404 256Z"/><path d="M404 256L396 258L398 262L420 262L420 256Z"/></g>` +
+      `<line x1="404" y1="246" x2="378" y2="232" stroke="#2a1d16" stroke-width="2"/><rect x="373" y="228" width="6" height="5" rx="1.5" fill="#fff4e0"/>`;
+    s += P("M470 290L486 300L548 300L560 290Z M566 294L578 302L626 302L636 294Z", "#0f0c1d") + `<path d="M516 290V262M600 294V270" stroke="#0f0c1d" stroke-width="2.5"/>`;
+    // Athena's owl on a broken column
+    s += R(650, 252, 24, 44, "#3a3260") + `<path d="M656 254V296M662 254V296M668 254V296" stroke="#2e2850" stroke-width="1.2"/>` + P("M644 246L680 246L678 253L646 253Z", "#463c70");
+    s += P("M651 218L654 210L658 217L666 217L670 210L673 218Q677 236 662 246Q647 236 651 218Z", "#4b3f63") + P("M659 233L662 238L665 233Z", "#e0a040");
+    s += `<g class="blinker"><circle cx="657" cy="226" r="4.4" fill="#ffc24d"/><circle cx="667" cy="226" r="4.4" fill="#ffc24d"/><circle cx="657.5" cy="226.5" r="1.9" fill="#1a1020"/><circle cx="667.5" cy="226.5" r="1.9" fill="#1a1020"/></g>`;
+    return s + P("M0 320V296Q400 288 800 294T1600 292V320Z", "#221d38");
+  };
+
+  // the Trojan horse, on wheels. Day: sunglasses. Night: glowing eyes and a secret party inside.
+  const HORSE = n => {
+    const w = n ? "#6a4428" : "#a8743f", wd = n ? "#4a2e1a" : "#7f5428", ln = n ? "#2e1c10" : "#6a4320", pl = n ? "#553720" : "#8a5a2b";
+    let s = `<svg viewBox="0 0 130 112" aria-hidden="true">`;
+    s += `<path d="M30 48Q14 52 12 70Q18 64 25 61" stroke="${wd}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    [34, 46, 84, 96].forEach(x => s += R(x, 58, 8, 30, wd));
+    s += `<rect x="26" y="34" width="82" height="30" rx="14" fill="${w}"/><path d="M33 44H102M30 54H105" stroke="${ln}" stroke-opacity=".45" stroke-width="1.2"/>`;
+    s += P("M88 42L98 10L112 15L106 46Z", w) + P("M96 5L120 13Q125 18 120 24L102 24Z", w) + P("M99 6L101 -2L106 7Z", wd);
+    s += `<path d="M97 11L92 21L96 21L90 31L95 31L89 41" stroke="${wd}" stroke-width="3" fill="none" stroke-linejoin="round"/>`;
+    if (n) {
+      s += `<path class="beam" d="M62 58L50 108L74 108Z" fill="#ff9ad0" opacity=".35"/><path class="beam b2" d="M70 58L60 108L86 108Z" fill="#8fe3ff" opacity=".35"/>`;
+      s += `<rect class="party" x="58" y="46" width="16" height="12" rx="1.5" stroke="${ln}" stroke-width="1.5"/>`;
+      s += `<circle cx="108" cy="14" r="6" fill="#ffb347" opacity=".35"/><circle cx="108" cy="14" r="2.6" fill="#ffd36b"/>`;
+    } else {
+      s += R(58, 46, 16, 12, wd, ` rx="1.5" stroke="${ln}" stroke-width="1.2"`) + `<circle cx="70" cy="52" r="1.2" fill="${ln}"/>`;
+      s += P("M101 11.5H115Q116 17 111 18Q107 18 106.5 14Q105.5 18 102 17.5Q99.5 16 101 11.5Z", "#151515") + `<path d="M101 12L97 10" stroke="#151515" stroke-width="1.4"/><path d="M110 13L113 13" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>`;
     }
-    return s;
+    s += `<rect x="16" y="86" width="102" height="9" rx="2" fill="${pl}"/>`;
+    [28, 54, 80, 106].forEach(x => s += `<g class="wh"><circle cx="${x}" cy="99" r="10" fill="${pl}" stroke="${ln}" stroke-width="2"/><path d="M${x - 9} 99H${x + 9}M${x} 90V108M${x - 6.4} 92.6L${x + 6.4} 105.4M${x + 6.4} 92.6L${x - 6.4} 105.4" stroke="${ln}" stroke-width="1.4"/><circle cx="${x}" cy="99" r="2.4" fill="${ln}"/></g>`);
+    return s + `</svg>`;
   };
-  const hanok = (x, b, w, h, c, lit) => {
-    const y = b - h;
-    return P(rect(x + w * .12, y, w * .76, h), c) +
-      P(`M${x - w * .06} ${y + 5}Q${x + w * .1} ${y - 1} ${x + w * .18} ${y - h * .75}L${x + w * .82} ${y - h * .75}Q${x + w * .9} ${y - 1} ${x + w * 1.06} ${y + 5}Q${x + w / 2} ${y - 4} ${x - w * .06} ${y + 5}Z`, c) +
-      (lit ? win(x + w * .3, y + h * .3, w * .14, h * .5, lit) + win(x + w * .56, y + h * .3, w * .14, h * .5, lit) : "");
-  };
-  const pagoda = (x, b, c) => { // three-storey stone pagoda (Gyeongju)
-    let s = "", y = b;
-    const blk = (w, h) => { s += P(rect(x - w / 2, y - h, w, h), c); y -= h; };
-    blk(124, 14); blk(98, 24); blk(82, 10);
-    [[46, 36, 92], [40, 22, 80], [34, 18, 68]].forEach(([bw, bh, rw]) => { blk(bw, bh); s += P(`M${x - rw / 2} ${y}q5 -2 9 -10h${rw - 18}q4 8 9 10z`, c); y -= 10; });
-    return s + P(rect(x - 3, y - 28, 6, 28), c);
-  };
-  const tower = (x, t, b, c, lit) => // N Seoul Tower on Namsan
-    P(rect(x - 5, t + 46, 10, b - t - 46) + rect(x - 10, t + 14, 20, 12) + rect(x - 1.5, t - 6, 3, 20), c) +
-    `<rect x="${x - 17}" y="${t + 24}" width="34" height="24" rx="7" fill="${c}"/>` + P(rect(x - 14, t + 33, 28, 3), lit, .9);
-  // a lit window; about a third of them slowly flicker on and off
-  const win = (x, y, w, h, c) => `<path d="${rect(x, y, w, h)}" fill="${c}" opacity=".85"${rnd() < .35 ? ` class="tw" style="animation-delay:${(-rnd() * 6).toFixed(1)}s"` : ""}/>`;
-  const row = (xs, fn) => xs.map(fn).join("");
+  const PEGASUS = `<svg viewBox="0 0 110 64" aria-hidden="true"><g fill="#fff" stroke="#b9c9dc" stroke-width="1.2" stroke-linejoin="round">` +
+    `<path d="M24 34Q16 30 8 36Q14 36 18 40Z"/><path d="M38 44L32 58M46 44L44 58M66 44L72 56M74 42L82 52" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` +
+    `<ellipse cx="54" cy="38" rx="30" ry="11"/><path d="M76 34L86 14L100 18L94 24L86 40Z"/><path d="M86 14L84 8L90 13Z"/>` +
+    `<g class="wing"><path d="M50 30Q40 6 58 2Q56 10 64 8Q60 16 68 16Q62 22 62 30Z"/></g></g><circle cx="94" cy="18" r="1.2" fill="#3a4a66"/></svg>`;
+  const GULLS = `<svg viewBox="0 0 120 40" aria-hidden="true"><g fill="none" stroke="#4b5d78" stroke-width="1.8" stroke-linecap="round">` +
+    `<path class="gull" d="M0 10Q6 2 12 10Q18 2 24 10"/><path class="gull" d="M40 22Q45 15 50 22Q55 15 60 22"/><path class="gull" d="M78 6Q82 0 86 6Q90 0 94 6"/></g></svg>`;
+  const stars = n => Array.from({ length: n }, () => `${f(r() * 100, 2)}vw ${f(r() * 62, 2)}vh 0 ${f(r() * .9, 1)}px rgba(255,248,230,${f(.5 + r() * .5, 2)})`).join(",");
+  const cloud = () => `<i class="cloud" style="--y:${f(4 + r() * 28)}vh;--w:${f(240 + r() * 300, 0)}px;--t:${f(140 + r() * 110, 0)}s;--dl:${f(-r() * 250, 0)}s;--o:${f(.6 + r() * .35, 2)}"></i>`;
 
-  // --- the eight scenes: sky gradient, sun/moon glow, ground drawing, falling particles ---
-  const SUN = (c = "255,246,220") => `radial-gradient(circle,rgba(${c},.95) 0,rgba(${c},.45) 28%,rgba(${c},0) 68%)`;
-  const MOON = `radial-gradient(circle,#fbf5e6 0 34px,rgba(251,245,230,.28) 37px,rgba(251,245,230,.08) 90px,transparent 70%)`;
-  const SCENES = {
-    light: {
-      spring: { place: "Spring · Washington, D.C.", rays: "255,236,228", tint: "radial-gradient(60% 55% at 6% 8%,rgba(255,180,210,.38),transparent 70%)", sky: ["#cfe3f4", "#f8e7ef"], glow: SUN(), fx: "petal", pc: ["#f5bcd0", "#f9d3e0", "#eea7c0"],
-        draw: () => P(wave(208, 10, 320), "#d7dce9") + P(`M${930 - 8} 252L${930 - 5} 92L930 78L${930 + 5} 92L${930 + 8} 252Z`, "#b5bdcd") +
-          row([110, 250, 390, 540, 680, 1160, 1300, 1440, 1580], (x, i) => tree(x, 262, 26 + (i % 3) * 5, i % 2 ? "#f1bfd2" : "#ecaec6", "#a98ea0")) +
-          P(rect(0, 258, W, 42), "#c8d8e9") + P(rect(0, 266, W, 2) + rect(200, 276, 500, 1.5) + rect(900, 284, 520, 1.5), "#e4eef7", .8) },
-      summer: { place: "Summer · California coast", rays: "255,232,180", flare: 1, tint: "linear-gradient(180deg,rgba(255,200,130,0) 35%,rgba(255,170,90,.22))", sky: ["#a7d6ef", "#fde8c6"], glow: SUN("255,238,190"), fx: "seed",
-        draw: () => P(rect(0, 205, W, 95), "#8fc5dc") + P(wave(214, 3, 110), "#a6d3e5") +
-          P("M0 300V262Q400 238 800 256T1600 248V300Z", "#efd5a6") +
-          palm(250, 262, 130, 26, "#6c8a86") + palm(1040, 256, 158, 32, "#6c8a86") + palm(1125, 258, 120, -24, "#6c8a86") },
-      autumn: { place: "Fall · New England", rays: "255,206,150", flare: 1, tint: "radial-gradient(75% 65% at 82% 0%,rgba(255,150,70,.32),transparent 70%)", sky: ["#d8e3ec", "#f8dcc0"], glow: SUN("255,236,205"), fx: "leaf", pc: ["#e0892f", "#c9502f", "#e9b04a", "#b8432a"],
-        draw: () => { sd = 11; return P(wave(186, 14, 380), "#e8c6a6") + P(wave(222, 10, 260), "#dba174") +
-          P(rect(886, 210, 30, 52), "#f6f0e6") + P("M881 212L901 184L921 212Z M898 184L901 140L904 184Z", "#f6f0e6") +
-          row(Array.from({ length: 22 }, (_, i) => i * 74 + 20), (x, i) => i % 3 === 0 ? P(pine(x, 270, 60 + rnd() * 30), "#7a6b58") : tree(x, 272, 20 + rnd() * 10, ["#e0892f", "#c9502f", "#e9b04a"][i % 3], "#7a6b58")) +
-          P(wave(268, 5, 220), "#b9774a"); } },
-      winter: { place: "Winter · New York City", rays: "255,255,255", tint: "linear-gradient(180deg,rgba(190,205,228,.35),rgba(255,255,255,.15))", sky: ["#d6dfea", "#f3f5f8"], glow: SUN("255,255,255"), fx: "snow",
-        draw: () => { sd = 3; return skyline(300, 70, 140, "#cbd3df") + (sd = 5, skyline(300, 40, 110, "#a8b3c5", 0, 960)) + P(rect(0, 284, W, 16), "#eef2f7"); } }
-    },
-    dark: {
-      spring: { place: "Spring · Seoul", ko: "봄", bokeh: ["255,170,205", "255,210,170", "225,175,255"], tint: "radial-gradient(80% 50% at 50% 100%,rgba(240,130,180,.22),transparent 70%)", sky: ["#1b1733", "#3d2647"], glow: MOON, fx: "petal", pc: ["#f6c6d8", "#f2b0c9", "#fbe0ea"],
-        draw: () => P(ridge(["0 190", "140 150", "260 176", "400 120", "520 166", "700 140", "860 172", "1000 116", "1150 160", "1320 134", "1460 170", "1600 150"]), "#2b2342") +
-          row([110, 250, 400, 1150, 1300, 1450, 1580], (x, i) => tree(x, 282, 26 + (i % 3) * 5, i % 2 ? "#e9a7c3" : "#d98fb2", "#120e1e")) +
-          hanok(560, 282, 150, 34, "#120e1e", "#ffcf8a") + hanok(740, 282, 170, 40, "#120e1e", "#ffcf8a") + hanok(940, 282, 140, 32, "#120e1e", "#ffcf8a") +
-          P(rect(0, 280, W, 20), "#120e1e") },
-      summer: { place: "Summer · Jeju Island", ko: "여름", bokeh: ["160,255,215", "225,250,150", "140,205,255"], tint: "radial-gradient(80% 50% at 50% 100%,rgba(60,200,190,.18),transparent 70%)", sky: ["#08172a", "#143a48"], glow: MOON, fx: "fly",
-        draw: () => P("M0 300V236Q400 220 650 160L760 132Q800 124 840 132L950 160Q1200 220 1600 232V300Z", "#10283a") +
-          P(rect(0, 250, W, 50), "#0b2533") + P(rect(1230, 258, 90, 2) + rect(1250, 268, 60, 2) + rect(1265, 278, 34, 2), "#dfeaf2", .35) +
-          P(mound(170, 266, 440, 44) + mound(500, 266, 300, 26) + "M0 300V260Q420 254 700 274Q780 288 860 300Z", "#06121b") },
-      autumn: { place: "Autumn · Gyeongju", ko: "가을", bokeh: ["255,190,90", "255,140,80", "255,220,150"], tint: "radial-gradient(80% 55% at 50% 100%,rgba(255,140,60,.25),transparent 70%)", sky: ["#1c1426", "#4a2a22"], glow: MOON, fx: "ginkgo", pc: ["#f2c14e", "#e8a93a", "#f7d679"],
-        draw: () => P(mound(300, 272, 540, 70) + mound(760, 272, 420, 52) + mound(1280, 272, 620, 82), "#2b1b24") +
-          row([140, 560, 1180, 1430], (x, i) => tree(x, 272, 30 + (i % 2) * 8, "#e8b53e", "#140c12")) +
-          pagoda(960, 272, "#140c12") + P(rect(0, 270, W, 30), "#140c12") },
-      winter: { place: "Winter · Namsan, Seoul", ko: "겨울", bokeh: ["255,214,140", "255,240,220", "170,200,255"], tint: "radial-gradient(80% 50% at 50% 100%,rgba(255,200,120,.14),transparent 70%)", sky: ["#0d1426", "#25314b"], glow: MOON, fx: "snow",
-        draw: () => { sd = 9; return P(ridge(["0 200", "200 168", "380 190", "560 150", "760 186", "1100 160", "1300 184", "1460 156", "1600 176"]), "#1a2339") +
-          skyline(300, 20, 64, "#0e1426", "#ffd68a") + P("M560 300Q900 120 1240 300Z", "#0a0f1c") + tower(900, 92, 214, "#0a0f1c", "#ffd68a"); } }
-    }
-  };
-
-  // particles: n = [desktop, phone], size and fall time ranges. Depth z: near ones are bigger, faster, brighter.
-  const FX = {
-    snow: { n: [46, 22], s: [2, 7.5], t: [9, 22] },
-    petal: { n: [26, 13], s: [8, 15], t: [11, 21] },
-    leaf: { n: [20, 10], s: [12, 19], t: [10, 18] },
-    ginkgo: { n: [20, 10], s: [11, 17], t: [10, 18] },
-    seed: { n: [18, 9], s: [2.5, 5], t: [16, 26] },
-    fly: { n: [26, 13], s: [3, 5.5], t: [7, 14] }
-  };
-  const r = Math.random, f = (v, d = 1) => v.toFixed(d);
-  const stars = n => Array.from({ length: n }, () => `${f(r() * 100, 2)}vw ${f(r() * 55, 2)}vh 0 ${f(r() * .9, 1)}px rgba(255,255,255,${f(.5 + r() * .5, 2)})`).join(",");
-  const cloud = () => `<i class="cloud" style="--y:${f(4 + r() * 26)}vh;--w:${f(260 + r() * 300, 0)}px;--t:${f(150 + r() * 120, 0)}s;--dl:${f(-r() * 260, 0)}s;--o:${f(.55 + r() * .35, 2)}"></i>`;
-
-  // cinematic extras: sun rays + lens flare (American drama), soft bokeh lights (Korean drama)
-  const bokeh = cols => Array.from({ length: innerWidth < 600 ? 7 : 12 }, (_, i) => { const s = 30 + r() * 90;
-    return `<i style="left:${f(r() * 96)}%;top:${f(25 + r() * 60)}%;width:${f(s, 0)}px;height:${f(s, 0)}px;--c:${cols[i % cols.length]};--o:${f(.18 + r() * .3, 2)};--t:${f(9 + r() * 10)}s;--dl:${f(-r() * 18)}s;--bx:${f((r() - .5) * 60, 0)}px"></i>`; }).join("");
-  const particles = sc => {
-    const c = FX[sc.fx], n = c.n[innerWidth < 600 ? 1 : 0], pc = sc.pc || ["#fff"]; let html = "";
-    for (let i = 0; i < n; i++) {
-      const z = r(), s = c.s[0] + z * (c.s[1] - c.s[0]), t = c.t[1] - z * (c.t[1] - c.t[0]);
-      html += `<i style="--x:${f(r() * 100)}%;--y:${f(40 + r() * 50)}%;--t:${f(t)}s;--dl:${f(-r() * t)}s;--o:${f(.4 + z * .55, 2)};--wx:${f((r() - .5) * 160, 0)}px">` +
-        `<b style="--s:${f(s)}px;--sw:${f(12 + r() * 38, 0)}px;--st:${f(2.2 + r() * 2.8)}s;--sd:${f(-r() * 5)}s;--rx:${f(.3 + r() * .7, 2)};--c:${pc[i % pc.length]}"></b></i>`;
-    }
-    return `<div class="fx ${sc.fx}">${html}</div>`;
-  };
-
-  let layers = [], theme = "light", shown = -1;
   const build = () => {
-    theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    sky.dataset.mode = theme;
-    sky.innerHTML = ORDER.map((s, i) => {
-      const sc = SCENES[theme][s], night = theme === "dark";
-      return `<div class="scene ${s}" style="z-index:${i};background:linear-gradient(180deg,${sc.sky[0]},${sc.sky[1]})">` +
-        (sc.tint ? `<i class="tint" style="background:${sc.tint}"></i>` : "") +
-        `<i class="glow" style="--glow:${sc.glow}">${sc.rays ? `<i class="rays" style="--rc:${sc.rays}"></i>` : ""}</i>` +
-        `<div class="atmo">${night ? `<i class="stars" style="box-shadow:${stars(40)}"></i><i class="stars s2" style="box-shadow:${stars(34)}"></i><i class="stars s3" style="box-shadow:${stars(28)}"></i>` + cloud() + cloud() : cloud() + cloud() + cloud() + cloud()}</div>` +
-        (sc.flare ? `<i class="flare"></i>` : "") +
-        (sc.bokeh ? `<div class="bokeh">${bokeh(sc.bokeh)}</div>` : "") +
-        `<svg class="land" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">${sc.draw()}</svg>` +
-        particles(sc) + `</div>`;
-    }).join("");
-    layers = [...sky.querySelectorAll(".scene")]; shown = -1; update();
+    if (!sky) return;
+    const n = root.dataset.theme === "dark";
+    sky.dataset.mode = n ? "night" : "day";
+    sky.innerHTML = n
+      ? `<i class="sk-a" style="background:linear-gradient(180deg,#1b2452 0%,#3a2b5c 55%,#6b3d55 100%)"></i><i class="sk-b" style="background:linear-gradient(180deg,#060a1f 0%,#111a3e 55%,#1c1b3d 100%)"></i>` +
+        `<div class="stars-box"><i class="stars" style="box-shadow:${stars(70)}"></i><i class="stars s2" style="box-shadow:${stars(50)}"></i><i class="stars s3" style="box-shadow:${stars(36)}"></i></div>` +
+        `<i class="moon"></i>` + cloud() + cloud() +
+        `<i class="shoot" style="--sy:10vh"></i><i class="shoot" style="--sy:24vh;--dl:-6s"></i>` +
+        `<svg class="land" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${NIGHT()}</svg>` +
+        `<div class="horse">${HORSE(true)}</div>`
+      : `<i class="sk-a" style="background:linear-gradient(180deg,#8ec8ec 0%,#c2e3f5 48%,#f4f2e8 100%)"></i><i class="sk-b" style="background:linear-gradient(180deg,#7290cf 0%,#d9a3b0 42%,#f6b981 72%,#fbdca4 100%)"></i>` +
+        `<i class="sun"><i class="rays"></i></i>` + cloud() + cloud() + cloud() + cloud() +
+        `<div class="gulls">${GULLS}</div><div class="pega">${PEGASUS}</div>` +
+        `<svg class="land" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${DAY()}</svg><i class="land-tint"></i>` +
+        `<div class="horse">${HORSE(false)}</div>`;
   };
 
-  // where each season sits on the page (recomputed on resize, since lists change the page height)
-  let A = [];
-  const measure = () => {
-    const H = document.documentElement.scrollHeight;
-    A = ANCHORS.map((sel, i) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect().top + scrollY : H * i / 4; });
-    A[0] = 0; for (let i = 1; i < 4; i++) if (A[i] <= A[i - 1]) A[i] = A[i - 1] + 1;
+  // ---------- little characters next to the section headings ----------
+  const ICONS = {
+    leadership: `<path class="k" d="M10 26C10 15 17 10 26 10C35 10 40 16 40 25L40 37Q40 41 36 41L30 41Q28 34 24 33Q20 34 19 41L14 41Q10 41 10 36Z" style="fill:var(--gold)"/><path class="k" d="M27 23Q33 20 39.5 22.5L39.5 25Q33 26 27 23Z M33 27H37.5V36H35Z"/><path class="sk" d="M12 30Q17 30 18.5 36" style="stroke-opacity:.45"/>` +
+      `<g class="plume"><path class="c" d="M11 17C11 6 22 1 31 3C38 5 42 11 41 18C37 12 31 10 25 11C19 12 14 14 11 17Z"/><path d="M16 12L14 8M21 9L20 4M27 8L27 3M33 9L35 5" stroke="var(--card2)" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>`,
+    projects: `<path class="k" d="M13 9L18 15L30 15L35 9L34 22C37 30 35 40 24 41C13 40 11 30 14 22Z"/><circle class="g" cx="19.3" cy="21" r="4.8"/><circle class="g" cx="28.7" cy="21" r="4.8"/>` +
+      `<g class="blinker"><circle class="k" cx="20.3" cy="22.4" r="2.1"/><circle class="k" cx="29.7" cy="22.4" r="2.1"/></g><path class="g" d="M22.4 25L25.6 25L24 28Z"/>` +
+      `<ellipse class="glow-scr" cx="24" cy="30" rx="10" ry="3" fill="#9fd3ff" opacity=".5"/><rect class="lid" x="11" y="30" width="26" height="14" rx="1.6"/><path class="g" d="M20.5 39.5Q23.5 33.5 28.5 35Q25.5 40.5 20.5 39.5Z"/><path class="sk" d="M20.5 39.5L18.5 41.5"/><rect class="k" x="8" y="44" width="32" height="2.2" rx="1"/>`,
+    photos: `<rect class="k" x="13" y="4" width="22" height="40" rx="4.5"/><rect class="scr" x="15.5" y="9" width="17" height="30" rx="1.5"/><circle class="g" cx="28.5" cy="14" r="2.2"/>` +
+      `<path class="w" d="M17.5 22L24 18L30.5 22Z"/><rect class="w" x="18.4" y="22.6" width="1.7" height="8"/><rect class="w" x="21.5" y="22.6" width="1.7" height="8"/><rect class="w" x="24.8" y="22.6" width="1.7" height="8"/><rect class="w" x="27.9" y="22.6" width="1.7" height="8"/><rect class="w" x="17" y="30.6" width="14" height="1.8"/>` +
+      `<rect class="g" x="15.5" y="33" width="17" height="6" style="opacity:.75"/><circle class="w" cx="24" cy="6.6" r=".9"/><path class="g flash" d="M38 1L39.2 5.8L44 7L39.2 8.2L38 13L36.8 8.2L32 7L36.8 5.8Z"/>`,
+    music: `<rect class="k" x="13" y="42" width="22" height="4" rx="1"/><path class="ws" d="M10 42C10 34 16 31 24 31C32 31 38 34 38 42Z"/>` +
+      `<g class="nod"><path class="ws" d="M20.5 25V32H27.5V25"/><ellipse class="ws" cx="24" cy="17.5" rx="8" ry="9.5"/><path class="sk" d="M16.5 14q1.5-3 3.5-1q1.5-3 4-1q2-3 4-.5q2-2 3.5 1.5M19.5 18.5q1.5 1 3 0M25.5 18.5q1.5 1 3 0M21.5 23q2.5 1.8 5 0"/>` +
+      `<path class="sc" d="M14.5 17C14.5 5 33.5 5 33.5 17"/><rect class="c" x="12" y="14.5" width="5" height="8.5" rx="2"/><rect class="c" x="31" y="14.5" width="5" height="8.5" rx="2"/></g>` +
+      `<g class="note"><circle class="k" cx="40" cy="13" r="1.9"/><rect class="k" x="41.1" y="5" width="1.1" height="8"/><path class="k" d="M41.1 5L45 6.3L45 7.8L42.2 6.8Z"/></g><g class="note n2"><circle class="g" cx="5" cy="17" r="1.7"/><rect class="g" x="6" y="10" width="1" height="7"/></g>`,
+    movies: `<g class="masks"><g transform="rotate(14 31 24)"><path class="k" d="M23 10Q31 7 39 10Q41 22 36 32Q31 37 26 32Q21 22 23 10Z"/><path class="hole" d="M26 18q2.5-2.4 4.5-.4q-2.2 1.6-4.5.4ZM32 17.6q2.2-2 4.5.4q-2.3 1.2-4.5-.4ZM27.5 29Q31 25 34.5 29Q31 27.5 27.5 29Z"/></g>` +
+      `<g transform="rotate(-10 18 26)"><path class="g" d="M7 12Q16.5 9 26 12Q28 25 22 35Q16.5 40 11 35Q5 25 7 12Z"/><path class="k" d="M11 27Q16.5 34 22 27Q16.5 30.5 11 27Z"/>` +
+      `<path class="sk" d="M7.5 18.6H25.5"/><rect x="9" y="16.4" width="6.6" height="5" rx="1.2" fill="#e5484d" stroke="var(--deep)" stroke-width="1.1"/><rect x="17.6" y="16.4" width="6.6" height="5" rx="1.2" fill="#3f8fe0" stroke="var(--deep)" stroke-width="1.1"/></g></g>`
   };
-  const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  const update = () => {
-    if (!layers.length) return;
-    const y = scrollY + innerHeight * .45;
-    let k = 0; while (k < 3 && y >= A[k + 1]) k++;
-    // stay on the season, then cross-fade during the last 40% before the next section
-    const a = k < 3 ? ease(((y - A[k]) / (A[k + 1] - A[k]) - .6) / .4) : 0;
-    layers.forEach((el, i) => { const o = i === k ? 1 : i === k + 1 ? a : 0; el.style.opacity = o; el.classList.toggle("vis", o > 0); });
-    const now = a > .5 ? k + 1 : k;
-    if (now !== shown) {
-      shown = now;
-      const sc = SCENES[theme][ORDER[now]], ep = theme === "dark" ? `${now + 1}화 · ${sc.ko}` : `Episode ${now + 1}`;
-      cap.innerHTML = `<small>${ep}</small>${sc.place}`;
-      cap.classList.remove("swap"); void cap.offsetWidth; cap.classList.add("swap");
-      if (meta) meta.setAttribute("content", sc.sky[0]);
-    }
+  Object.entries(ICONS).forEach(([id, svg]) => {
+    const h = document.querySelector(`#${id} > h2`);
+    if (h && !h.querySelector(".h-ic")) h.insertAdjacentHTML("afterbegin", `<span class="h-ic" aria-hidden="true"><svg viewBox="0 0 48 48">${svg}</svg></span>`);
+  });
+
+  // ---------- laurel wreath around the round profile photo ----------
+  const gal = document.getElementById("gallery");
+  if (gal && gal.style.display !== "none") {
+    const C = 100, RR = 95, rad = a => a * Math.PI / 180;
+    let w = "";
+    const branch = (a0, a1, dir) => {
+      const p = a => [C + RR * Math.cos(rad(a)), C + RR * Math.sin(rad(a))], [x0, y0] = p(a0), [x1, y1] = p(a1);
+      w += `<path d="M${f(x0)} ${f(y0)}A${RR} ${RR} 0 0 ${dir > 0 ? 1 : 0} ${f(x1)} ${f(y1)}" fill="none" stroke="var(--accent)" stroke-width="1.6"/>`;
+      const steps = Math.round(Math.abs(a1 - a0) / 9);
+      for (let i = 0; i <= steps; i++) {
+        const a = a0 + (a1 - a0) * i / steps, [x, y] = p(a), t = a + 90 * dir, k = 1 - .45 * i / steps;
+        [-38, 38].forEach((o, j) => {
+          const ang = t + o, cx = x + 5.5 * k * Math.cos(rad(ang)), cy = y + 5.5 * k * Math.sin(rad(ang));
+          w += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(7.5 * k)}" ry="${f(2.9 * k)}" transform="rotate(${f(ang)} ${f(cx)} ${f(cy)})" class="wr${(i + j) % 2}"/>`;
+        });
+      }
+      const [tx, ty] = p(a1), ta = a1 + 90 * dir; // leaf at the tip
+      w += `<ellipse cx="${f(tx + 5 * Math.cos(rad(ta)))}" cy="${f(ty + 5 * Math.sin(rad(ta)))}" rx="6" ry="2.4" transform="rotate(${f(ta)} ${f(tx + 5 * Math.cos(rad(ta)))} ${f(ty + 5 * Math.sin(rad(ta)))})" class="wr0"/>`;
+    };
+    branch(97, 212, 1); branch(83, -32, -1);
+    w += `<path d="M100 194q-9 -5 -12 1q5 4 12 -1zM100 194q9 -5 12 1q-5 4 -12 -1z" fill="var(--clay)"/><path d="M99 195l-5 8M101 195l5 8" stroke="var(--clay)" stroke-width="2" stroke-linecap="round"/><circle cx="100" cy="194.5" r="2.3" fill="var(--clay)"/>`;
+    gal.insertAdjacentHTML("beforeend", `<svg class="wreath" viewBox="0 0 200 200" aria-hidden="true"><style>.wr0{fill:var(--gold)}.wr1{fill:color-mix(in srgb,var(--gold) 72%,#5b4a12)}</style>${w}</svg>`);
+  }
+
+  // ---------- temple roof over the Photos slideshow ----------
+  const fr = document.getElementById("ph-frame");
+  if (fr) fr.insertAdjacentHTML("afterbegin", `<svg class="pediment" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">` +
+    `<path d="M0 40L200 3L400 40Z" fill="var(--card)" stroke="var(--line2)" stroke-width="1.2" vector-effect="non-scaling-stroke"/><path d="M34 36L200 8L366 36Z" fill="none" stroke="var(--gold)" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>`);
+
+  // ---------- pottery frieze above the footer: a small parade of Achilles' friends ----------
+  const hop = (x, kind) => {
+    let s = `<g class="fz-bob" style="animation-delay:${f(-x / 300, 2)}s">`;
+    s += `<line class="fz-line fz-l1" x1="${x}" y1="44" x2="${x - 5}" y2="63" stroke-width="3.2" style="transform-origin:${x}px 44px"/><line class="fz-line fz-l2" x1="${x}" y1="44" x2="${x + 5}" y2="63" stroke-width="3.2" style="transform-origin:${x}px 44px"/>`;
+    const shieldBack = kind === "cup" || kind === "rope";
+    if (shieldBack) s += `<circle class="fz-fig" cx="${x - 8}" cy="33" r="9"/><circle class="fz-grl" cx="${x - 8}" cy="33" r="6" stroke-width="1"/>`;
+    s += `<path class="fz-fig" d="M${x - 6} 27L${x + 6} 27L${x + 9} 46L${x - 9} 46Z"/><path class="fz-grl" d="M${x - 7} 37H${x + 7}M${x - 5} 46L${x - 6} 42M${x} 46V42M${x + 5} 46L${x + 6} 42" stroke-width="1"/>`;
+    s += `<circle class="fz-fig" cx="${x + 1}" cy="19" r="5.5"/><path class="fz-line" d="M${x - 7} 15Q${x} 1 ${x + 10} 12" stroke-width="3.4"/><circle class="fz-gr" cx="${x + 3.6}" cy="18.2" r="1"/>`;
+    if (kind === "spear") s += `<line class="fz-line" x1="${x - 3}" y1="58" x2="${x + 13}" y2="2" stroke-width="2"/><path class="fz-fig" d="M${x + 12} 6L${x + 15} -4L${x + 16} 7Z"/>`;
+    if (kind === "selfie") s += `<line class="fz-line" x1="${x - 2}" y1="52" x2="${x + 20}" y2="4" stroke-width="2"/><g transform="rotate(-22 ${x + 21} 3)"><rect class="fz-fig" x="${x + 17}" y="-4" width="9" height="14" rx="1.6"/><rect class="fz-gr" x="${x + 18.5}" y="-2" width="6" height="9.5"/></g><path class="fz-fig flash" d="M${x + 27} -6l1 3.4 3.4 1-3.4 1-1 3.4-1-3.4-3.4-1 3.4-1z"/>`;
+    if (kind === "cup") s += `<path class="fz-line" d="M${x + 3} 29L${x + 12} 23" stroke-width="2.6"/><path class="fz-fig" d="M${x + 10} 11H${x + 18}L${x + 17} 22H${x + 11}Z"/><path class="fz-grl" d="M${x + 10.5} 15H${x + 17.5}" stroke-width="1"/>` +
+      `<path class="fz-line fz-steam" d="M${x + 12} 8q-2-3 0-5q2-2 0-5" stroke-width="1.3"/><path class="fz-line fz-steam n2" d="M${x + 16} 8q-2-3 0-5q2-2 0-5" stroke-width="1.3"/>`;
+    if (kind === "lyre") s += `<path class="fz-line" d="M${x + 3} 30L${x + 9} 32" stroke-width="2.4"/><path class="fz-line" d="M${x + 7} 20Q${x + 5} 34 ${x + 12} 37Q${x + 19} 34 ${x + 17} 20" stroke-width="2.4"/><path class="fz-line" d="M${x + 6} 21H${x + 18}M${x + 10} 22V35M${x + 12} 22V36M${x + 14} 22V35" stroke-width=".8"/>` +
+      `<g class="fz-steam"><circle class="fz-fig" cx="${x + 24}" cy="12" r="1.8"/><rect class="fz-fig" x="${x + 25}" y="4" width="1" height="8"/></g><g class="fz-steam n2"><circle class="fz-fig" cx="${x + 30}" cy="18" r="1.6"/><rect class="fz-fig" x="${x + 31}" y="11" width="1" height="7"/></g>`;
+    if (kind === "rope") s += `<path class="fz-line" d="M${x - 3} 30L${x - 14} 33" stroke-width="2.6"/>`;
+    if (!shieldBack && kind !== "lyre") s += `<circle class="fz-fig" cx="${x + 8}" cy="33" r="9"/><circle class="fz-grl" cx="${x + 8}" cy="33" r="6" stroke-width="1"/><circle class="fz-gr" cx="${x + 8}" cy="33" r="1.6"/>`;
+    return s + `</g>`;
   };
+  const fzHorse = x => `<path class="fz-line" d="M${x - 26} 34Q${x - 34} 38 ${x - 33} 48" stroke-width="3"/>` +
+    [-20, -12, 4, 12].map(d => `<rect class="fz-fig" x="${x + d}" y="40" width="5" height="17"/>`).join("") +
+    `<rect class="fz-fig" x="${x - 27}" y="28" width="44" height="16" rx="7"/><path class="fz-grl" d="M${x - 22} 34H${x + 12}M${x - 23} 39H${x + 13}" stroke-width=".9"/><rect class="fz-grl" x="${x - 8}" y="35" width="8" height="6" stroke-width=".9"/>` +
+    `<path class="fz-fig" d="M${x + 7} 32L${x + 13} 13L${x + 21} 16L${x + 17} 36Z"/><path class="fz-fig" d="M${x + 12} 9L${x + 27} 14Q${x + 30} 17 ${x + 27} 20L${x + 15} 20Z"/><path class="fz-fig" d="M${x + 14} 10L${x + 15} 5L${x + 18} 10Z"/><circle class="fz-gr" cx="${x + 20}" cy="13.5" r="1"/>` +
+    `<rect class="fz-fig" x="${x - 32}" y="55" width="54" height="4" rx="1"/>` + [-26, -10, 6, 18].map(d => `<g class="fz-wh"><circle class="fz-fig" cx="${x + d}" cy="62" r="4.6"/><path class="fz-grl" d="M${x + d - 3.4} 62H${x + d + 3.4}M${x + d} 58.6V65.4" stroke-width=".8"/></g>`).join("");
+  const fzDog = x => `<g class="fz-bob"><path class="fz-line fz-l1" d="M${x - 8} 54L${x - 10} 63M${x + 7} 54L${x + 9} 63" stroke-width="2.4" style="transform-origin:${x}px 54px"/><path class="fz-line fz-l2" d="M${x - 5} 54L${x - 3} 63M${x + 4} 54L${x + 2} 63" stroke-width="2.4" style="transform-origin:${x}px 54px"/>` +
+    `<ellipse class="fz-fig" cx="${x}" cy="51" rx="12" ry="5"/><circle class="fz-fig" cx="${x + 13}" cy="44" r="4.6"/><path class="fz-fig" d="M${x + 15} 42L${x + 22} 45L${x + 16} 48Z"/><path class="fz-fig" d="M${x + 10} 41L${x + 11} 35L${x + 14} 40Z"/><path class="fz-line" d="M${x - 11} 49Q${x - 17} 44 ${x - 15} 38" stroke-width="2.2"/><circle class="fz-gr" cx="${x + 14.5}" cy="43" r=".8"/></g>`;
+  const fzOlive = x => `<path class="fz-line" d="M${x} 64q-3-12 2-20q3-6-1-12" stroke-width="3"/><g class="fz-fig"><ellipse cx="${x - 9}" cy="30" rx="12" ry="7"/><ellipse cx="${x + 9}" cy="26" rx="11" ry="6.5"/><ellipse cx="${x}" cy="19" rx="10" ry="6"/></g>`;
+  const tile = `<svg viewBox="0 0 960 70" aria-hidden="true">${hop(50, "spear")}${hop(140, "cup")}${fzHorse(250)}<path class="fz-line" d="M326 33Q300 34 272 17" stroke-width="1.4"/>${hop(340, "rope")}${hop(450, "selfie")}${fzDog(545)}${hop(640, "lyre")}${hop(745, "spear")}${fzOlive(845)}${hop(920, "spear")}</svg>`;
+  const foot = document.querySelector("footer");
+  if (foot && !document.querySelector(".frieze")) foot.insertAdjacentHTML("beforebegin", `<div class="frieze" aria-hidden="true"><div class="fz-track">${tile}${tile}${tile}</div></div>`);
+  const fz = document.querySelector(".frieze"); // the parade only marches while it is on screen (keeps the page light)
+  if (fz && "IntersectionObserver" in window) new IntersectionObserver(es => fz.classList.toggle("off", !es[0].isIntersecting)).observe(fz);
+
+  // ---------- arrow-to-the-heel scroll meter in the top bar ----------
+  const head = document.querySelector("header");
+  if (head && !head.querySelector(".heel-bar")) head.insertAdjacentHTML("beforeend",
+    `<div class="heel-bar" aria-hidden="true"><svg class="hb-arrow" viewBox="0 0 44 10"><path d="M5 5H37" stroke="var(--deep)" stroke-width="1.6"/><path d="M36 1.5L44 5L36 8.5Z" fill="var(--deep)"/><path d="M0 1L7 5L0 9M4 1L11 5L4 9" stroke="var(--clay)" stroke-width="1.8" fill="none"/></svg>` +
+    `<svg class="hb-heel" viewBox="0 0 28 18"><path d="M2.5 10Q1.5 3 7 2L10.5 2Q11.5 8 16 10L25 11Q28.5 12 27 15.5L5 16Q2.5 15.5 2.5 10Z" fill="#f0d2b2" stroke="var(--deep)" stroke-width="1"/><path d="M8 3L9 15.5M12.5 9L14 15.5M3 17H27" stroke="var(--clay)" stroke-width="1.5" fill="none"/>` +
+    `<g class="aid"><rect x="1" y="8.5" width="7.5" height="4.6" rx="2" fill="#f5c48f" stroke="#b97a3e" stroke-width=".6" transform="rotate(-24 4.7 10.8)"/><circle cx="3.6" cy="11.2" r=".45" fill="#b97a3e"/><circle cx="5.6" cy="10.3" r=".45" fill="#b97a3e"/></g>` +
+    `<path class="ouch" d="M-2 4L-5 1M0 2.5L0 -1.5M-3 7.5L-6.5 7.5" stroke="var(--clay)" stroke-width="1.2" stroke-linecap="round"/></svg></div>`);
+  const bar = document.querySelector(".heel-bar");
+
+  // ---------- scroll: time of day / depth of night, horse, ship, arrow ----------
   let ticking = false;
-  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } };
+  const update = () => {
+    ticking = false;
+    const max = document.documentElement.scrollHeight - innerHeight, p = calm ? .25 : Math.min(1, Math.max(0, max > 0 ? scrollY / max : 0));
+    const v = `--p:${p.toFixed(4)};--pi:${(p * p).toFixed(4)};--pe:${(1 - (1 - p) * (1 - p)).toFixed(4)}`;
+    if (sky) sky.style.cssText = v;
+    if (bar) { bar.style.cssText = `--p:${p.toFixed(4)}`; bar.classList.toggle("hit", p > .985); }
+  };
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
   addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", () => { measure(); onScroll(); });
-  addEventListener("load", () => { measure(); update(); });
-  addEventListener("themechange", build);
-  measure(); build();
+  addEventListener("resize", onScroll);
+  addEventListener("load", update);
+  addEventListener("themechange", () => { build(); update(); });
+  // the theme switch is a coin: it flips when pressed
+  const coin = document.getElementById("theme");
+  if (coin) coin.addEventListener("click", () => { coin.classList.remove("flip"); void coin.offsetWidth; coin.classList.add("flip"); });
+  build(); update();
 })();
