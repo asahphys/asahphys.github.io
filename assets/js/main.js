@@ -268,12 +268,12 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     let s = `<svg viewBox="0 0 160 62" aria-hidden="true">`;
     if (n) s += `<defs><linearGradient id="hl" x1="0" x2="1"><stop offset="0" stop-color="#e6fff7" stop-opacity=".55"/><stop offset="1" stop-color="#e6fff7" stop-opacity="0"/></linearGradient></defs>` + P("M154 35L280 18L280 60Z", "url(#hl)") + `<ellipse cx="80" cy="58" rx="64" ry="3" fill="#3ee0a1" opacity=".28"/>`;
     s += `<ellipse cx="80" cy="60" rx="68" ry="2.2" fill="rgba(0,0,0,.22)"/>`;
-    s += P("M8 42Q8 33 20 31L50 28Q64 15 90 14L104 14Q124 15 138 27L150 30Q157 32 157 40L156 46Q155 49 151 49L135 49A13 13 0 0 0 109 49L53 49A13 13 0 0 0 27 49L12 49Q8 49 8 45Z", body, ` stroke="${edge}" stroke-width=".8"`);
-    s += P("M56 28Q68 18 90 17.5L103 17.5Q119 18.5 130 27Z", glass) + `<path d="M92 17.5V28" stroke="${body}" stroke-width="2"/>`;
+    s += `<g transform="matrix(-1 0 0 1 162 0)">` + P("M8 42Q8 33 20 31L50 28Q64 15 90 14L104 14Q124 15 138 27L150 30Q157 32 157 40L156 46Q155 49 151 49L135 49A13 13 0 0 0 109 49L53 49A13 13 0 0 0 27 49L12 49Q8 49 8 45Z", body, ` stroke="${edge}" stroke-width=".8"`);
+    s += P("M56 28Q68 18 90 17.5L103 17.5Q119 18.5 130 27Z", glass) + `<path d="M92 17.5V28" stroke="${body}" stroke-width="2"/></g>`; // drawn mirrored: long hood at the front (right), facing the way it drives
     s += `<path d="M14 39H152" stroke="${acc}" stroke-width="1.6" stroke-linecap="round"/>`;
     s += R(147, 33, 9, 2.2, n ? "#dffcff" : "#bfe6ef", ` rx="1.1"`) + R(7, 34, 5, 2.4, "#ff4d5e", ` rx="1.2"`);
     s += C(24, 34, 1.6, acc, ` class="port"`);
-    [40, 122].forEach(x => s += `<g class="wh"><circle cx="${x}" cy="49" r="10.5" fill="#141a1f"/><circle cx="${x}" cy="49" r="6.8" fill="${rim}"/><path d="M${x} 42.6L${x + 2} 49L${x} 55.4L${x - 2} 49ZM${x - 6.4} 49L${x} 47L${x + 6.4} 49L${x} 51Z" fill="${n ? "#4a6d78" : "#9aabb0"}"/><circle cx="${x}" cy="49" r="1.8" fill="${acc}"/></g>`);
+    [40, 122].map(x => 162 - x).forEach(x => s += `<g class="wh"><circle cx="${x}" cy="49" r="10.5" fill="#141a1f"/><circle cx="${x}" cy="49" r="6.8" fill="${rim}"/><path d="M${x} 42.6L${x + 2} 49L${x} 55.4L${x - 2} 49ZM${x - 6.4} 49L${x} 47L${x + 6.4} 49L${x} 51Z" fill="${n ? "#4a6d78" : "#9aabb0"}"/><circle cx="${x}" cy="49" r="1.8" fill="${acc}"/></g>`);
     return s + `</svg>`;
   };
   const stars = k => Array.from({ length: k }, () => `${f(r() * 100, 2)}vw ${f(r() * 62, 2)}vh 0 ${f(r() * .9, 1)}px rgba(${f(200 + r() * 55, 0)},255,${f(235 + r() * 20, 0)},${f(.45 + r() * .55, 2)})`).join(",");
@@ -465,8 +465,8 @@ $("#menu").onclick = () => $("nav").classList.toggle("open"); document.querySele
     return `<path class="fz-line" d="${lg}" stroke-width="1.2"/>` + P(d, "fz-pv") + `<path class="fz-pvl" d="${d}"/>`; };
   const fzBattery = x => R(x, 64, 24, 14, "fz-fig", ` rx="1.5"`) + [0, 1, 2].map(i => R(x + 4 + i * 6, 68, 4, 6, `fz-f2${i === 2 ? " fz-blink" : ""}`, ` rx=".6"`)).join("");
   const fzCharger = x => R(x, 60, 9, 28, "fz-fig", ` rx="2"`) + R(x + 2, 64, 5, 6, "fz-gl") + R(x + 3, 74, 3, 3, "fz-f2 fz-blink") + `<path class="fz-line" d="M${x + 9} 71Q${x + 20} 80 ${x + 27} 95" stroke-width="1.4"/>`;
-  const fzEV = x => `<g class="fz-bob">` + P(`M${x} 100Q${x} 94 ${x + 8} 93L${x + 22} 92Q${x + 30} 85 ${x + 44} 85L${x + 52} 85Q${x + 62} 86 ${x + 68} 92L${x + 76} 94Q${x + 80} 95 ${x + 80} 99V102Q${x + 80} 104 ${x + 77} 104H${x + 3}Q${x} 104 ${x} 101Z`, "fz-fig") +
-    P(`M${x + 25} 92Q${x + 33} 87.5 ${x + 44} 87.5L${x + 51} 87.5Q${x + 59} 88 ${x + 64} 92Z`, "fz-gl") + R(x + 4, 97, 72, 1.6, "fz-f2") + C(x + 78, 97.5, 1.3, "fz-hi") + `</g>` + fzWheels([x + 17, x + 64], 104, 5.5);
+  const fzEV = x => `<g class="fz-bob">` + `<g transform="matrix(-1 0 0 1 ${2 * x + 80} 0)">` + P(`M${x} 100Q${x} 94 ${x + 8} 93L${x + 22} 92Q${x + 30} 85 ${x + 44} 85L${x + 52} 85Q${x + 62} 86 ${x + 68} 92L${x + 76} 94Q${x + 80} 95 ${x + 80} 99V102Q${x + 80} 104 ${x + 77} 104H${x + 3}Q${x} 104 ${x} 101Z`, "fz-fig") +
+    P(`M${x + 25} 92Q${x + 33} 87.5 ${x + 44} 87.5L${x + 51} 87.5Q${x + 59} 88 ${x + 64} 92Z`, "fz-gl") + `</g>` + R(x + 4, 97, 72, 1.6, "fz-f2") + C(x + 78, 97.5, 1.3, "fz-hi") + `</g>` + fzWheels([x + 16, x + 63], 104, 5.5);
   const fzBus = x => `<g class="fz-bob" style="animation-delay:-.15s">` + P(`M${x} 102V82Q${x} 76 ${x + 6} 76H${x + 96}Q${x + 104} 76 ${x + 106} 84L${x + 107} 102Q${x + 107} 104 ${x + 104} 104H${x + 3}Q${x} 104 ${x} 102Z`, "fz-fig") +
     [8, 22, 36, 50, 64, 78].map(d => R(x + d, 80, 11, 8, "fz-gl", ` rx="1.2"`)).join("") + P(`M${x + 92} 80H${x + 99}Q${x + 103} 80 ${x + 104} 88H${x + 92}Z`, "fz-gl") +
     R(x, 93, 107, 2.4, "fz-f2") + R(x + 30, 72.5, 44, 3.5, "fz-fig", ` rx="1"`) + C(x + 105, 98, 1.5, "fz-hi") + `</g>` + fzWheels([x + 20, x + 86], 104, 6);
