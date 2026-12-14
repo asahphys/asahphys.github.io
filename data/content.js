@@ -126,8 +126,6 @@ window.SITE = {
   galleryInterval: 7,
   gallery: [
     { src: "assets/img/gallery/05.jpg" },
-    { src: "assets/img/gallery/02.jpg" },
-    { src: "assets/img/gallery/brick-wall.jpg" },
-    { src: "assets/img/gallery/campus-view.jpg" }
+    { src: "assets/img/gallery/02.jpg" }
   ]
 };
