@@ -106,6 +106,7 @@ window.SITE = {
     { title: "La La Land", date: "2016-12-09", poster: "assets/img/movies/la-la-land.jpg" },
     { title: "The Bride of Habaek", date: "2017-07-03", poster: "assets/img/movies/the-bride-of-habaek.jpg" },
     { title: "My ID is Gangnam Beauty", date: "2018-07-18", poster: "assets/img/movies/my-id-is-gangnam-beauty.jpg" },
+    { title: "Mission: Impossible – Fallout", date: "2018-07-27", poster: "assets/img/movies/mission-impossible-fallout.jpg" },
     { title: "Rookie Historian Goo Hae-ryung", date: "2019-05-06", poster: "assets/img/movies/rookie-historian-goo-hae-ryung.jpg" },
     { title: "Angel's Last Mission: Love", date: "2019-07-22", poster: "assets/img/movies/angels-last-mission-love.jpg" },
     { title: "Vagabond", date: "2019-09-20", poster: "assets/img/movies/vagabond.jpg" },
@@ -118,6 +119,9 @@ window.SITE = {
     { title: "Vincenzo", date: "2021-02-20", poster: "assets/img/movies/vincenzo.jpg" },
     { title: "Moonshine", date: "2021-12-20", poster: "assets/img/movies/moonshine.jpg" },
     { title: "Business Proposal", date: "2022-02-28", poster: "assets/img/movies/business-proposal.jpg" },
+    { title: "Top Gun: Maverick", date: "2022-05-27", poster: "assets/img/movies/top-gun-maverick.jpg" },
+    { title: "Mission: Impossible – Dead Reckoning Part One", date: "2023-07-12", poster: "assets/img/movies/mission-impossible-dead-reckoning.jpg" },
+    { title: "Mission: Impossible – The Final Reckoning", date: "2025-05-23", poster: "assets/img/movies/mission-impossible-final-reckoning.jpg" },
     { title: "Runner", date: "2026-09-11", poster: "assets/img/movies/runner.jpg" }
   ],
 
