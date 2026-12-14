@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ardiansah</title>
 <meta name="description" content="Portfolio of Ardiansah, Master's candidate in Physics at Institut Teknologi Bandung, working at the intersection of AI, data analytics and the energy transition.">
-<meta name="theme-color" content="#eef4f1">
+<meta name="theme-color" content="#faf9f5">
 <link rel="canonical" href="https://asahphys.github.io/">
-<link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
 
 <!-- Link preview (LinkedIn, WhatsApp, etc.). Add assets/img/og.jpg (1200x630) -->
 <meta property="og:type" content="website">
@@ -20,23 +20,16 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<!-- Apply the saved theme before the page paints (first visit = light: Solar Day), so there is no flash -->
-<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t="light";d.dataset.theme=t;
-/* lightning intro: once per visit, never with reduced motion; safety net removes the cover if scripts fail */
-var seen;try{seen=sessionStorage.getItem("reel")}catch(e){}if(!seen&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){d.classList.add("reel");setTimeout(function(){d.classList.remove("reel")},6000)}})()</script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,400&display=swap" rel="stylesheet">
+<!-- Apply the saved theme before the page paints (first visit = light), so there is no flash -->
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem("theme")}catch(e){}d.dataset.theme=t==="dark"?"dark":"light"})()</script>
 <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
 
-<!-- Clean-energy scenery + live neural network behind the whole page: light = Solar Day, dark = Neural Night (built by main.js, styled in styles.css) -->
-<div id="sky" aria-hidden="true"></div>
-<p id="season-cap" class="season-cap" aria-hidden="true"></p>
-
 <!-- Top bar: all text on this page comes from data/content.js -->
 <header>
   <div class="brand">
-    <a class="logo" href="#home">Ardiansah</a>
     <button id="theme" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Light / dark mode">
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
@@ -44,7 +37,6 @@ var seen;try{seen=sessionStorage.getItem("reel")}catch(e){}if(!seen&&!(window.ma
   </div>
   <button id="menu" aria-label="Open menu">☰</button>
   <nav aria-label="Main">
-    <a href="#gallery">Gallery</a>
     <a href="#leadership">Leadership</a>
     <a href="#projects">Projects</a>
     <a href="#photos">Photos</a>
