@@ -185,6 +185,13 @@ html[data-theme="dark"] .lead::before{background:var(--bcd,var(--accent))}
 .meta b{display:block;font:600 15px/1.3 var(--sans);color:var(--ink)}
 .meta small{display:block;margin-top:2px;font-size:13.5px;color:var(--mut)}
 
+/* ---------- Distinction: the letter itself, shown as a sheet of paper to read on the page ---------- */
+.letter{display:block;width:100%;max-width:680px;margin:0;background:#fff;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 18px 40px -22px rgba(0,0,0,.28)}
+.letter img{display:block;width:100%;height:auto;max-width:100%;user-select:none}
+#distinction{grid-template-columns:minmax(0,1fr)}
+#distinction>.letter{grid-column:1;justify-self:center}
+
 /* ---------- Footer ---------- */
 footer{position:relative;margin-top:40px;padding:44px var(--pad);text-align:center;font-size:14.5px;color:var(--foot-mut);background:var(--foot)}
 footer a{color:#ece9e1}
