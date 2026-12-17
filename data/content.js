@@ -4,7 +4,7 @@ window.SITE = {
 
   // Warm welcome (left side of page 1)
   welcome: "Welcome",
-  intro: "Thank you for visiting. In the next few minutes you will find the key highlights: leadership programmes, selected projects, and the soundtrack behind them. I look forward to connecting.",
+  intro: "Thank you for visiting. Here is a structured overview of my journey across leadership, analytics, and impact.",
 
   // Leadership & experience: same names and order as LinkedIn (newest first).
   // One organisation with several "roles" is shown as a single card with its roles nested inside.
