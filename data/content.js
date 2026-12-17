@@ -96,7 +96,8 @@ window.SITE = {
     { title: "Coast", artist: "Hailee Steinfeld", date: "2022-07-29" },
     { title: "I'll Be There", artist: "Robin Schulz, Rita Ora & Tiago PZK", date: "2023-10-13" },
     { title: "Diet Pepsi", artist: "Addison Rae", date: "2024-08-09" },
-    { title: "Bittersweet", artist: "Madison Beer", date: "2025-10-10" }
+    { title: "Bittersweet", artist: "Madison Beer", date: "2025-10-10" },
+    { title: "The End Of The World (From “Avengers: Doomsday”)", artist: "Sienna Spiro", date: "2026-12-04" }
   ],
 
   // Movies list (shown below Music): the list sorts itself by "date" (oldest first), so order here does not matter
