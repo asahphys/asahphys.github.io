@@ -11,7 +11,7 @@ window.SITE = {
   // color / colorDark = colour of the timeline dot (the organisation's brand colour) in light / dark mode.
   leadership: [
     { org: "Hanyang University", color: "#0E4A84", colorDark: "#5B9FE0", roles: [
-      { title: "Winter School (HIWS)", type: "Part-time", date: "Nov 2026 – Present", duration: "1 mo", location: "Seoul, South Korea", skill: "Korean and Entrepreneurship" }
+      { title: "Winter School (HIWS)", type: "Part-time", date: "Dec 2026 – Present", duration: "1 mo", location: "Seoul, South Korea", skill: "Korean and Entrepreneurship" }
     ] },
     { org: "Amazon Web Services (AWS)", color: "#232F3E", colorDark: "#F2F4F7", span: "8 mos", roles: [
       { title: "Future AWS Agentic AI Business Professional", type: "Apprenticeship", date: "Jul 2026 – Nov 2026", duration: "5 mos", location: "Seattle, Washington, United States" },
@@ -123,6 +123,24 @@ window.SITE = {
     { title: "Mission: Impossible – Dead Reckoning Part One", date: "2023-07-12", poster: "assets/img/movies/mission-impossible-dead-reckoning.jpg" },
     { title: "Mission: Impossible – The Final Reckoning", date: "2025-05-23", poster: "assets/img/movies/mission-impossible-final-reckoning.jpg" },
     { title: "Runner", date: "2026-09-11", poster: "assets/img/movies/runner.jpg" }
+  ],
+
+  // Certifications (last section, after Movies): the list sorts itself by "date" (newest first).
+  // file = the PDF in assets/certs/ (opens when clicked); image = a small preview in assets/img/certs/.
+  // drive = link to a public Google Drive folder with all certificates (shows a Drive icon in the footer; leave "" to hide it).
+  certSubtitle: "",
+  drive: "https://drive.google.com/drive/folders/13MwjCp7Vgrb-eCO_UFEm41o8BhzhEUlW",
+  certifications: [
+    { title: "GCI World April 2026", issuer: "Matsuo-Iwasawa Lab, The University of Tokyo", date: "2026-08-31", file: "assets/certs/gci-world-april-2026.pdf", image: "assets/img/certs/gci-world-april-2026.jpg" },
+    { title: "Artificial Intelligence Foundations: Machine Learning", issuer: "LinkedIn Learning", date: "2026-01-30", file: "assets/certs/artificial-intelligence-foundations-machine-learning.pdf", image: "assets/img/certs/artificial-intelligence-foundations-machine-learning.jpg" },
+    { title: "Atlassian Agile Project Management Professional Certificate", issuer: "LinkedIn Learning", date: "2026-01-16", file: "assets/certs/atlassian-agile-project-management-professional-certificate.pdf", image: "assets/img/certs/atlassian-agile-project-management-professional-certificate.jpg" },
+    { title: "Aha! Product Management Professional Certificate", issuer: "LinkedIn Learning", date: "2026-01-15", file: "assets/certs/aha-product-management-professional-certificate.pdf", image: "assets/img/certs/aha-product-management-professional-certificate.jpg" },
+    { title: "Agile Project Management with Jira Cloud: 3 Advanced Topics", issuer: "LinkedIn Learning", date: "2026-01-14T14:11", file: "assets/certs/agile-project-management-with-jira-cloud-3-advanced-topics.pdf", image: "assets/img/certs/agile-project-management-with-jira-cloud-3-advanced-topics.jpg" },
+    { title: "Agile Project Management with Jira Cloud: 2 Lean and Agile Processes", issuer: "LinkedIn Learning", date: "2026-01-14T12:39", file: "assets/certs/agile-project-management-with-jira-cloud-2-lean-and-agile-processes.pdf", image: "assets/img/certs/agile-project-management-with-jira-cloud-2-lean-and-agile-processes.jpg" },
+    { title: "Agile Project Management with Jira Cloud: 1 Projects, Boards, and Issues", issuer: "LinkedIn Learning", date: "2026-01-14T10:38", file: "assets/certs/agile-project-management-with-jira-cloud-1-projects-boards-and-issues.pdf", image: "assets/img/certs/agile-project-management-with-jira-cloud-1-projects-boards-and-issues.jpg" },
+    { title: "Advanced Data Engineering with Snowflake", issuer: "LinkedIn Learning", date: "2026-01-12", file: "assets/certs/advanced-data-engineering-with-snowflake.pdf", image: "assets/img/certs/advanced-data-engineering-with-snowflake.jpg" },
+    { title: "Becoming a Manager Professional Certificate", issuer: "LinkedIn Learning", date: "2026-01-11", file: "assets/certs/becoming-a-manager-professional-certificate-by-linkedin-learning.pdf", image: "assets/img/certs/becoming-a-manager-professional-certificate-by-linkedin-learning.jpg" },
+    { title: "Agentic AI for Business Analysis", issuer: "LinkedIn Learning", date: "2026-01-08", file: "assets/certs/agentic-ai-for-business-analysis.pdf", image: "assets/img/certs/agentic-ai-for-business-analysis.jpg" }
   ],
 
   // Instagram-style photos: put files in assets/img/gallery/ and list them here.
