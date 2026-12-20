@@ -98,6 +98,7 @@ if (!G.length) $("#gallery").style.display = "none";
 track.innerHTML = G.map(g => `<figure><img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy" draggable="false"></figure>`).join("");
 track.querySelectorAll("img").forEach(i => i.onerror = () => i.remove());
 dots.innerHTML = G.length > 1 ? G.map((_, i) => `<i data-i="${i}"></i>`).join("") : ""; // one photo -> no dot bar
+if (G.length < 2) document.querySelectorAll("#gallery .arr").forEach(a => a.remove()); // one photo -> no arrows
 const go = i => track.scrollTo({ left: Math.max(0, Math.min(G.length - 1, i)) * track.clientWidth, behavior: "smooth" });
 function show(i) {
   cur = i;
