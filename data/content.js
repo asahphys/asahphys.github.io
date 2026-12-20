@@ -58,8 +58,7 @@ window.SITE = {
     { src: "assets/img/photos/09.jpg", caption: "" },
     { src: "assets/img/photos/10.jpg", caption: "" },
     { src: "assets/img/photos/11.jpg", caption: "" },
-    { src: "assets/img/photos/12.jpg", caption: "" },
-    { src: "assets/img/photos/13.jpg", caption: "" }
+    { src: "assets/img/photos/12.jpg", caption: "" }
   ],
 
   // Music list (shown below Photos): add or remove lines freely
@@ -148,7 +147,6 @@ window.SITE = {
   // galleryInterval = seconds each profile photo stays before the next one slides in (0 = no auto-play).
   galleryInterval: 7,
   gallery: [
-    { src: "assets/img/gallery/05.jpg" },
-    { src: "assets/img/gallery/02.jpg" }
+    { src: "assets/img/gallery/05.jpg" }
   ]
 };
