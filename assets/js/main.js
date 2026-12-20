@@ -44,6 +44,13 @@ const MOVIES = (S.movies || []).slice().sort((a, b) => new Date(a.date) - new Da
 const fmtDate = d => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleDateString("en", { month: "short", year: "numeric", timeZone: "UTC" }); };
 $("#movie-list").innerHTML = MOVIES.map(m => `<div class="movie"><div class="poster"><img src="${esc(m.poster)}" alt="Poster of ${esc(m.title)}" loading="lazy" draggable="false"></div><div class="meta"><b>${esc(m.title)}</b>${fmtDate(m.date) ? `<small>Released ${fmtDate(m.date)}</small>` : ""}</div></div>`).join("");
 if (!MOVIES.length) $("#movies").style.display = "none";
+// ---- Certifications (last section): preview + title + issuer · date, newest first; click opens the PDF ----
+set("#cert-sub", S.certSubtitle || "");
+const CERTS = (S.certifications || []).slice().sort((a, b) => tm(b.date) - tm(a.date));
+$("#cert-list").innerHTML = CERTS.map(c => `<a class="cert" href="${esc(c.file || c.link || "#")}" target="_blank" rel="noopener"><div class="cthumb">${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" draggable="false">` : ""}</div><div class="meta"><b>${esc(c.title)}</b><small>${esc(c.issuer || "")}${fmtDate(c.date) ? (c.issuer ? " · " : "") + fmtDate(c.date) : ""}</small></div></a>`).join("");
+if (!CERTS.length) $("#certifications").style.display = "none";
+// Google Drive icon in the footer: shown only when content.js has a "drive" link
+(() => { const d = document.getElementById("drive-link"); if (!d) return; if (S.drive) d.href = S.drive; else d.remove(); })();
 // ---- Photos I took myself: framed slideshow, separate from the face gallery ----
 // Moves on by itself every S.photoInterval seconds (default 5). The progress bar's CSS animation is the timer,
 // so pausing (hover, pause button, section off-screen, tab hidden) simply pauses that animation.
@@ -90,7 +97,7 @@ const G = S.gallery, track = $("#track"), dots = $("#dots"); let cur = 0;
 if (!G.length) $("#gallery").style.display = "none";
 track.innerHTML = G.map(g => `<figure><img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy" draggable="false"></figure>`).join("");
 track.querySelectorAll("img").forEach(i => i.onerror = () => i.remove());
-dots.innerHTML = G.map((_, i) => `<i data-i="${i}"></i>`).join("");
+dots.innerHTML = G.length > 1 ? G.map((_, i) => `<i data-i="${i}"></i>`).join("") : ""; // one photo -> no dot bar
 const go = i => track.scrollTo({ left: Math.max(0, Math.min(G.length - 1, i)) * track.clientWidth, behavior: "smooth" });
 function show(i) {
   cur = i;
