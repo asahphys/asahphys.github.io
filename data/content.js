@@ -102,6 +102,7 @@ window.SITE = {
   // Movies list (shown below Music): the list sorts itself by "date" (oldest first), so order here does not matter
   movieSubtitle: "Some of the movies and dramas I have enjoyed",
   movies: [
+    { title: "The Revenant", date: "2015-12-25", poster: "assets/img/movies/the-revenant.jpg" },
     { title: "Me Before You", date: "2016-06-03", poster: "assets/img/movies/me-before-you.jpg" },
     { title: "La La Land", date: "2016-12-09", poster: "assets/img/movies/la-la-land.jpg" },
     { title: "The Bride of Habaek", date: "2017-07-03", poster: "assets/img/movies/the-bride-of-habaek.jpg" },
