@@ -76,6 +76,7 @@ window.SITE = {
     { title: "Sit Still, Look Pretty", artist: "Daya", date: "2015-09-04" },
     { title: "Rock Bottom", artist: "Hailee Steinfeld", date: "2015-11" },
     { title: "Starving", artist: "Hailee Steinfeld", date: "2016-07-22" },
+    { title: "Scars to Your Beautiful", artist: "Alessia Cara", date: "2016-07-26" },
     { title: "Most Girls", artist: "Hailee Steinfeld", date: "2017-04" },
     { title: "I'm the One", artist: "DJ Khaled ft. Justin Bieber, Chance the Rapper, Lil Wayne", date: "2017-04-28" },
     { title: "Let Me Go", artist: "Hailee Steinfeld", date: "2017-09" },
