@@ -185,6 +185,21 @@ html[data-theme="dark"] .lead::before{background:var(--bcd,var(--accent))}
 .meta b{display:block;font:600 15px/1.3 var(--sans);color:var(--ink)}
 .meta small{display:block;margin-top:2px;font-size:13.5px;color:var(--mut)}
 
+/* ---------- Certificates: a palm-tree link to the Google Drive folder ---------- */
+.drive-card{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px 16px 22px;border-radius:8px;background:var(--surface);border:1px solid transparent;text-decoration:none;transition:border-color .2s}
+.drive-card:hover{border-color:var(--rule-2)}
+.drive-art{display:block;width:100%;max-width:640px;height:auto}
+.drive-art .dpalm{fill:var(--ink)}
+.drive-art .dsun{fill:var(--accent);transition:transform .8s ease}
+.drive-art .dsea{fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round}
+.drive-card:hover .dsun{transform:translateY(-14px)}
+.drive-card:hover .crown{animation:sway 2.8s ease-in-out infinite}
+@keyframes sway{25%{transform:rotate(2.5deg)}75%{transform:rotate(-2.5deg)}}
+.drive-label{display:inline-flex;align-items:center;gap:10px;font:600 15px/1 var(--sans);color:var(--ink);border:1px solid var(--rule-2);border-radius:8px;padding:11px 20px;transition:background .2s,color .2s}
+.drive-label svg{width:16px;height:16px;fill:currentColor}
+.drive-card:hover .drive-label{background:var(--ink);color:var(--paper)}
+@media(prefers-reduced-motion:reduce){.drive-card:hover .crown{animation:none}.drive-art .dsun{transition:none}}
+
 /* ---------- Distinction: the letter itself, shown as a sheet of paper to read on the page ---------- */
 .letter{display:block;width:100%;max-width:680px;margin:0;background:#fff;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
   box-shadow:0 1px 2px rgba(0,0,0,.05),0 18px 40px -22px rgba(0,0,0,.28)}
